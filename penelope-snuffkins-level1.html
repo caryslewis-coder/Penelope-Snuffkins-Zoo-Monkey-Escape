@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Penelope Snuffkins">
-<title>Penelope Snuffkins: Monkey Escape! — Level 1</title>
+<title>Penelope Snuffkins: Zoo Monkey Escape</title>
 <style>
   :root {
     --bg: #0f121d;
@@ -507,6 +507,79 @@
     box-shadow: 0 4px 0 #101629;
   }
 
+  /* =====================================================================
+     CGA Low-Res Splash Screen (4-Color Palette: Black, Cyan, Magenta, White)
+     ===================================================================== */
+  #screen-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    background: #000000;
+    touch-action: none;
+    cursor: pointer;
+    opacity: 1;
+    transition: opacity 0.22s steps(4, end);
+  }
+
+  #screen-splash.fading {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #screen-splash.hidden {
+    display: none;
+  }
+
+  #splash-cga-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  #touch-layer.hidden {
+    display: none;
+  }
+
+  #touch-layer.level2 #btn-peel {
+    display: none;
+  }
+
+  #touch-layer.level2 #btn-fire {
+    width: 112px;
+    height: 112px;
+    background: radial-gradient(circle at 35% 30%, #7affb8, #1fb866 70%, #0f6e3a 100%);
+    font-size: 18px;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .btn-row .secondary-btn {
+    margin-left: 0;
+  }
+
   @media (max-width: 640px) {
     #stick-base { width: 114px; height: 114px; left: 10px; bottom: 14px; }
     #stick-knob { width: 50px; height: 50px; margin-left: -25px; margin-top: -25px; }
@@ -553,14 +626,14 @@
           <span class="btn-sub" id="peel-sub">READY</span>
         </button>
         <button id="btn-fire" class="action-btn" type="button">
-          <span>FIRE</span>
-          <span class="btn-sub">POPPER</span>
+          <span id="fire-label">FIRE</span>
+          <span class="btn-sub" id="fire-sub">POPPER</span>
         </button>
       </div>
     </div>
 
     <!-- Title Screen -->
-    <section id="screen-title" class="overlay-screen">
+    <section id="screen-title" class="overlay-screen hidden">
       <div class="retro-card">
         <div class="eyebrow">8-BIT ZOO CAPER • LEVEL 1 DEMO</div>
         <h1 class="pixel-title">PENELOPE SNUFFKINS<br>MONKEY ESCAPE!</h1>
@@ -603,25 +676,28 @@
     <!-- Pause Screen -->
     <section id="screen-pause" class="overlay-screen hidden">
       <div class="retro-card">
-        <div class="eyebrow">LEVEL 1: PRIMATE PAVILION</div>
+        <div class="eyebrow" id="pause-eyebrow">LEVEL 1: PRIMATE PAVILION</div>
         <h1 class="pixel-title">PAUSED</h1>
-        <p class="subtitle">Take a breather! The monkeys are waiting.</p>
-        <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
-        <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+        <p class="subtitle" id="pause-subtitle">Take a breather! The monkeys are waiting.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+          <button id="btn-switch-level" class="secondary-btn" type="button">GO TO LEVEL 2</button>
+        </div>
       </div>
     </section>
 
     <!-- Victory / Escape Screen -->
     <section id="screen-victory" class="overlay-screen hidden">
       <div class="retro-card victory">
-        <div class="eyebrow">LEVEL 1 COMPLETE!</div>
-        <h1 class="pixel-title">MONKEYS FREED!</h1>
+        <div class="eyebrow" id="vic-eyebrow">LEVEL 1 COMPLETE!</div>
+        <h1 class="pixel-title" id="vic-title">MONKEYS FREED!</h1>
         <p class="subtitle" id="victory-msg">
           Penelope Snuffkins outsmarted the Jailkeeper and escaped the Primate Pavilion!
         </p>
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Monkeys Rescued</div>
+            <div class="stat-label" id="vic-stat1-label">Monkeys Rescued</div>
             <div class="stat-val" id="vic-monkeys">5 / 8</div>
           </div>
           <div class="stat-box">
@@ -637,24 +713,28 @@
             <div class="stat-val" id="vic-high">0000</div>
           </div>
         </div>
-        <div style="font-size:12px;color:#9de8bd;margin-bottom:14px;">
-          Ready for Level 2 whenever you want to expand the adventure!
+        <div style="font-size:12px;color:#9de8bd;margin-bottom:14px;" id="vic-next-note">
+          Next up: Level 2 — Escape from the Zoo!
         </div>
-        <button id="btn-play-again-win" class="primary-btn" type="button">PLAY LEVEL 1 AGAIN</button>
+        <div class="btn-row">
+          <button id="btn-next-level" class="primary-btn" type="button">LEVEL 2: ESCAPE THE ZOO ▶</button>
+          <button id="btn-play-again-win" class="secondary-btn" type="button">REPLAY LEVEL 1</button>
+          <button id="btn-back-l1-win" class="secondary-btn hidden" type="button" style="display:none;">PLAY FROM LEVEL 1</button>
+        </div>
       </div>
     </section>
 
     <!-- Game Over / Caught Screen -->
     <section id="screen-gameover" class="overlay-screen hidden">
       <div class="retro-card danger">
-        <div class="eyebrow">CLANG! LOCKED IN THE ZOO JAIL!</div>
-        <h1 class="pixel-title">CAUGHT BY THE<br>JAILKEEPER!</h1>
-        <p class="subtitle">
+        <div class="eyebrow" id="go-eyebrow">CLANG! LOCKED IN THE ZOO JAIL!</div>
+        <h1 class="pixel-title" id="go-title">CAUGHT BY THE<br>JAILKEEPER!</h1>
+        <p class="subtitle" id="go-msg">
           Chief Barnaby nabbed Penelope Snuffkins with his net! Blast him with peanuts or drop a banana peel next time.
         </p>
         <div class="stats-grid">
           <div class="stat-box">
-            <div class="stat-label">Monkeys Rescued</div>
+            <div class="stat-label" id="go-stat1-label">Monkeys Rescued</div>
             <div class="stat-val" id="go-monkeys">0 / 8</div>
           </div>
           <div class="stat-box">
@@ -662,10 +742,22 @@
             <div class="stat-val" id="go-score">0000</div>
           </div>
         </div>
-        <button id="btn-retry" class="primary-btn" type="button">TRY AGAIN</button>
+        <div class="btn-row">
+          <button id="btn-retry" class="primary-btn" type="button">TRY AGAIN</button>
+          <button id="btn-go-l1" class="secondary-btn" type="button" style="display:none;">BACK TO LEVEL 1</button>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- Full-Screen Low-Res CGA Splash Page -->
+  <section id="screen-splash" aria-label="Penelope Snuffkins: Zoo Monkey Escape Splash Screen">
+    <canvas id="splash-cga-canvas"></canvas>
+    <div class="sr-only">
+      <h1>Penelope Snuffkins: Zoo Monkey Escape</h1>
+      <p id="splash-sr-status">Loading splash animation...</p>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -853,6 +945,74 @@
             2, 0, 0, 0, 2, 0, 0, 0,
             1, 0, 2, 0, 1, 0, 0, 0
           ]
+        },
+
+        // LEVEL 2: Energetic side-scroller "Escape from the Zoo" chase theme!
+        l2_run: {
+          bpm: 162,
+          len: 32,
+          lead: [
+            72, 76, 79, 0, 81, 79, 76, 72,
+            74, 77, 81, 0, 79, 76, 74, 0,
+            76, 79, 84, 0, 83, 81, 79, 76,
+            77, 74, 79, 76, 72, 0, 79, 0
+          ],
+          harm: [
+            64, 67, 72, 0, 72, 72, 67, 64,
+            65, 69, 72, 0, 71, 67, 65, 0,
+            67, 72, 76, 0, 74, 72, 71, 67,
+            69, 65, 71, 67, 64, 0, 71, 0
+          ],
+          bass: [
+            48, 60, 52, 64, 55, 67, 52, 64,
+            50, 62, 53, 65, 55, 67, 50, 62,
+            48, 60, 55, 67, 57, 69, 52, 64,
+            53, 65, 55, 67, 48, 52, 55, 60
+          ],
+          drums: [
+            1, 3, 2, 3, 1, 3, 2, 3,
+            1, 3, 2, 3, 1, 1, 2, 3,
+            1, 3, 2, 3, 1, 3, 2, 3,
+            1, 3, 2, 2, 1, 2, 1, 3
+          ]
+        },
+
+        // TRIUMPHANT PENELOPE SNUFFKINS LEITMOTIF! Heroic 8-bit victory expansion!
+        l2_victory: {
+          bpm: 156,
+          len: 48,
+          lead: [
+            67, 72, 76, 0, 79, 0, 79, 0,
+            81, 79, 76, 0, 77, 74, 71, 0,
+            72, 76, 79, 0, 84, 0, 84, 0,
+            86, 84, 83, 84, 88, 0, 0, 0,
+            79, 81, 83, 84, 86, 0, 84, 79,
+            84, 0, 88, 0, 91, 0, 0, 0
+          ],
+          harm: [
+            60, 64, 67, 0, 72, 0, 72, 0,
+            72, 72, 67, 0, 69, 65, 62, 0,
+            64, 67, 72, 0, 76, 0, 76, 0,
+            77, 76, 74, 76, 79, 0, 0, 0,
+            71, 72, 74, 76, 79, 0, 76, 72,
+            76, 0, 79, 0, 84, 0, 0, 0
+          ],
+          bass: [
+            48, 0, 52, 0, 55, 52, 55, 60,
+            53, 0, 57, 0, 50, 55, 59, 55,
+            48, 0, 52, 0, 55, 60, 64, 60,
+            53, 0, 55, 0, 48, 52, 55, 60,
+            55, 0, 59, 0, 62, 59, 55, 50,
+            48, 52, 55, 60, 48, 0, 0, 0
+          ],
+          drums: [
+            2, 2, 1, 0, 2, 0, 1, 3,
+            1, 3, 2, 3, 1, 3, 2, 2,
+            1, 3, 2, 0, 1, 2, 1, 3,
+            1, 3, 2, 2, 1, 0, 2, 2,
+            1, 3, 2, 3, 1, 3, 2, 2,
+            1, 2, 1, 2, 1, 0, 0, 0
+          ]
         }
       };
     }
@@ -896,14 +1056,15 @@
         }
       }
 
-      if (this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
-      }
-
       if (!this.timerId) {
         this.nextNoteTime = this.ctx.currentTime + 0.05;
         this.timerId = setInterval(() => this._scheduler(), 25);
       }
+
+      if (this.ctx.state === "suspended") {
+        return this.ctx.resume().catch(() => {});
+      }
+      return Promise.resolve();
     }
 
     setMuted(mute) {
@@ -917,7 +1078,7 @@
       if (this.track === name && !resetStep) return;
       const prev = this.track;
       this.track = name;
-      if (resetStep || name === "victory" || name === "gameover" || name === "title") {
+      if (resetStep || name === "victory" || name === "l2_victory" || name === "l2_run" || name === "gameover" || name === "title") {
         this.step = 0;
         if (this.ctx) this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.02);
       } else if (name === "danger" && prev === "explore") {
@@ -1158,6 +1319,123 @@
         this._tone("triangle", this.freq(n), t + i * 0.04, 0.07, 0.22, this.sfxGain);
       });
     }
+
+    playJump(isDouble = false) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(isDouble ? 360 : 240, t);
+      osc.frequency.exponentialRampToValueAtTime(isDouble ? 820 : 580, t + 0.13);
+      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    }
+
+    playIceCream() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [76, 81, 84, 88].forEach((n, i) => {
+        this._tone("square", this.freq(n), t + i * 0.042, 0.075, 0.17, this.sfxGain);
+      });
+    }
+
+    playAlertWhistle() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(980, t);
+      osc.frequency.setValueAtTime(1260, t + 0.06);
+      osc.frequency.setValueAtTime(980, t + 0.12);
+      osc.frequency.setValueAtTime(1320, t + 0.18);
+      gain.gain.setValueAtTime(0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    }
+
+    // Plucky 8-bit adventure leitmotif for Penelope Snuffkins' splash entrance!
+    playPenelopeLeitmotif() {
+      if (!this.ctx || this.ctx.state !== "running" || this.muted) return false;
+      const t = this.ctx.currentTime + 0.02;
+
+      // Square-wave heroine lead melody: [midi, startSec, durSec]
+      const lead = [
+        [67, 0.00, 0.09], // G4 pickup
+        [72, 0.11, 0.10], // C5
+        [76, 0.22, 0.10], // E5
+        [79, 0.34, 0.22], // G5 heroic leap!
+        [81, 0.60, 0.11], // A5 playful skip
+        [79, 0.73, 0.11], // G5
+        [76, 0.86, 0.14], // E5
+        [77, 1.03, 0.11], // F5
+        [74, 1.16, 0.11], // D5
+        [71, 1.29, 0.14], // B4
+        [72, 1.46, 0.10], // C5 chase run!
+        [76, 1.58, 0.10], // E5
+        [79, 1.70, 0.12], // G5
+        [84, 1.85, 0.42]  // C6 triumphant finish!
+      ];
+
+      // Harmony sparkle accents
+      const harm = [
+        [64, 0.11, 0.10],
+        [67, 0.22, 0.10],
+        [72, 0.34, 0.22],
+        [72, 0.60, 0.11],
+        [72, 0.86, 0.14],
+        [69, 1.03, 0.11],
+        [67, 1.29, 0.14],
+        [67, 1.46, 0.10],
+        [72, 1.58, 0.10],
+        [76, 1.70, 0.12],
+        [76, 1.85, 0.42]
+      ];
+
+      // Jaunty triangle oom-pah bassline
+      const bass = [
+        [48, 0.11, 0.18], // C3
+        [55, 0.34, 0.20], // G3
+        [53, 0.60, 0.18], // F3
+        [52, 0.86, 0.14], // E3
+        [50, 1.03, 0.18], // D3
+        [55, 1.29, 0.14], // G3
+        [48, 1.46, 0.10], // C3
+        [52, 1.58, 0.10], // E3
+        [55, 1.70, 0.12], // G3
+        [48, 1.85, 0.38]  // C3
+      ];
+
+      for (const [n, st, dur] of lead) {
+        this._tone("square", this.freq(n), t + st, dur, 0.24, this.sfxGain);
+      }
+      for (const [n, st, dur] of harm) {
+        this._tone("square", this.freq(n), t + st, dur * 0.85, 0.11, this.sfxGain);
+      }
+      for (const [n, st, dur] of bass) {
+        this._tone("triangle", this.freq(n), t + st, dur, 0.30, this.sfxGain);
+      }
+
+      // Crisp 8-bit rhythm punctuation
+      this._kick(t + 0.11);
+      this._snare(t + 0.34);
+      this._kick(t + 0.60);
+      this._snare(t + 0.86);
+      this._kick(t + 1.03);
+      this._snare(t + 1.29);
+      this._kick(t + 1.46);
+      this._snare(t + 1.70);
+      this._kick(t + 1.85);
+      return true;
+    }
   }
 
   // =========================================================================
@@ -1186,10 +1464,11 @@
     "O": "#ff8f2b", // orange beak/feet
     "A": "#9eb2c9", // steel / net / keys
     "a": "#5d6f85", // dark steel
-    "E": "#4cc9f0"  // glasses / shine
+    "E": "#4cc9f0", // glasses / shine
+    "M": "#ff7eb6"  // strawberry pink / balloon / ice cream
   };
 
-  function bakeSprite(rows, flipX = false) {
+  function bakeSprite(rows, flipX = false, palette = PALETTE) {
     const c = document.createElement("canvas");
     c.width = 16;
     c.height = 16;
@@ -1198,7 +1477,7 @@
       const row = rows[y];
       for (let x = 0; x < 16; x++) {
         const ch = row[flipX ? 15 - x : x];
-        const col = PALETTE[ch];
+        const col = palette[ch];
         if (col) {
           g.fillStyle = col;
           g.fillRect(x, y, 1, 1);
@@ -1207,6 +1486,31 @@
     }
     return c;
   }
+
+  // Authentic 4-Color IBM CGA Mode 4 Palette 1 (High Intensity: Black, Cyan, Magenta, White)
+  const CGA = {
+    BLK: "#000000",
+    CYN: "#55FFFF",
+    MAG: "#FF55FF",
+    WHT: "#FFFFFF"
+  };
+
+  const CGA_SPRITE_PALETTE = {
+    ".": null,
+    "K": CGA.BLK, // crisp black outline
+    "W": CGA.WHT,
+    "S": CGA.WHT, // skin -> white
+    "P": CGA.MAG,
+    "H": CGA.MAG, // Penelope hair -> magenta
+    "C": CGA.WHT, // Safari hat -> white
+    "D": CGA.MAG, // Hat band / buttons -> magenta
+    "T": CGA.CYN, // Penelope tunic -> bright cyan
+    "t": CGA.CYN, // legs -> cyan
+    "B": CGA.MAG, // monkey fur & Penelope boots/popper -> magenta
+    "b": CGA.MAG,
+    "L": CGA.WHT, // monkey face/belly/paws -> white
+    "E": CGA.CYN  // glasses -> bright cyan
+  };
 
   // Penelope Snuffkins — Plucky safari explorer with pith hat, glasses, teal tunic & peanut popper!
   const PENELOPE_F1 = [
@@ -1427,10 +1731,209 @@
     "................"
   ];
 
+  // Level 2 Zoo Animal: Escaped Tortoise (facing left toward Penelope!)
+  const TURTLE_F1 = [
+    "................",
+    "................",
+    "................",
+    "......KKKKKK....",
+    "....KKGGGGGGKK..",
+    "...KGGgGGGGgGGK.",
+    "..KGGgGGggGGgGGK",
+    ".KKGGGGGGGGGGGGK",
+    "KGGKGGGGGGGGGGGK",
+    "KGGKKDDDDDDDDDDK",
+    ".KKK.KGGK..KGGK.",
+    ".....KGGK..KGGK.",
+    ".....KKKK..KKKK.",
+    "................",
+    "................",
+    "................"
+  ];
+
+  const TURTLE_F2 = [
+    "................",
+    "................",
+    "................",
+    "......KKKKKK....",
+    "....KKGGGGGGKK..",
+    "...KGGgGGGGgGGK.",
+    "..KGGgGGggGGgGGK",
+    ".KKGGGGGGGGGGGGK",
+    "KGGKGGGGGGGGGGGK",
+    "KGGKKDDDDDDDDDDK",
+    ".KKK..KGGKKGGK..",
+    "......KGGKKGGK..",
+    "......KKKKKKKK..",
+    "................",
+    "................",
+    "................"
+  ];
+
+  // Level 2 Zoo Animal: Waddling Penguin (facing left!)
+  const PENGUIN_F1 = [
+    ".....KKKKKK.....",
+    "....KNNNNNNK....",
+    "...KNNWKKWNNK...",
+    "..OOONNWWNNNK...",
+    "...OONWWWWNNK...",
+    "....KNWWWWNNK...",
+    "...KNNWWWWNNNK..",
+    "..KNNNWWWWNNNK..",
+    "..KNKNWWWWKNNK..",
+    "..KK.NWWWWNNKK..",
+    ".....NWWWWNNK...",
+    ".....KNNNNNK....",
+    "....KOOK.KOOK...",
+    "....KKKK.KKKK...",
+    "................",
+    "................"
+  ];
+
+  const PENGUIN_F2 = [
+    ".....KKKKKK.....",
+    "....KNNNNNNK....",
+    "...KNNWKKWNNK...",
+    "..OOONNWWNNNK...",
+    "...OONWWWWNNK...",
+    "....KNWWWWNNK...",
+    "..KNNNWWWWNNNK..",
+    ".KNNKNWWWWNNNK..",
+    "..KK.NWWWWKNNK..",
+    ".....NWWWWNNKK..",
+    ".....NWWWWNNK...",
+    ".....KNNNNNK....",
+    "...KOOK...KOOK..",
+    "...KKKK...KKKK..",
+    "................",
+    "................"
+  ];
+
+  // Level 2 Zoo Animal: Bounding Zoo Lion Cub (facing left!)
+  const LION_F1 = [
+    "....KKKKKKKK....",
+    "...KBBBBBBBBK...",
+    "..KBCCCCCCCCBK..",
+    "..KBCKCCCCKCBK..",
+    "..KBCCCSSCCCBK..",
+    "..KBBCCCCCCBBK..",
+    "...KKBBBBBBKK...",
+    "....KCCCCCCCCK..",
+    "...KCCCCCCCCCCK.",
+    "...KCCCCCCCCCKBK",
+    "...KCCKKKKCCK.K.",
+    "..KCCK....KCCK..",
+    "..KKKK....KKKK..",
+    "................",
+    "................",
+    "................"
+  ];
+
+  const LION_F2 = [
+    "....KKKKKKKK....",
+    "...KBBBBBBBBK...",
+    "..KBCCCCCCCCBK..",
+    "..KBCKCCCCKCBK..",
+    "..KBCCCSSCCCBK..",
+    "..KBBCCCCCCBBK..",
+    "...KKBBBBBBKK...",
+    "...KCCCCCCCCCCK.",
+    "..KCCCCCCCCCCCBK",
+    "..KCCKKKKKKCCKK.",
+    ".KCCK......KCCK.",
+    ".KKKK......KKKK.",
+    "................",
+    "................",
+    "................",
+    "................"
+  ];
+
+  // Level 2 Zoo Obstacle: Baby Stroller (facing left with sun canopy & wheels!)
+  const STROLLER_F1 = [
+    "...........KKK..",
+    "..........KAAK..",
+    "....KKKKKK..AK..",
+    "...KEEEEEKK.AK..",
+    "..KEEWEEEEKKAK..",
+    "..KEEEEEEEKKAK..",
+    "..KKKKKKKKKAAK..",
+    "..KMMMMMMMKAK...",
+    "..KMMMMMMMKAK...",
+    "...KMMMMMMKK....",
+    "....KKKKKKKK....",
+    "...KKAAKKAAKK...",
+    "..KAKWKAKAKWKA..",
+    "..KAAAAKKAAAAK..",
+    "...KKKK..KKKK...",
+    "................"
+  ];
+
+  const STROLLER_F2 = [
+    "...........KKK..",
+    "..........KAAK..",
+    "....KKKKKK..AK..",
+    "...KEEEEEKK.AK..",
+    "..KEEWEEEEKKAK..",
+    "..KEEEEEEEKKAK..",
+    "..KKKKKKKKKAAK..",
+    "..KMMMMMMMKAK...",
+    "..KMMMMMMMKAK...",
+    "...KMMMMMMKK....",
+    "....KKKKKKKK....",
+    "...KKAAKKAAKK...",
+    "..KAAWAKKAAWAK..",
+    "..KAAAAKKAAAAK..",
+    "...KKKK..KKKK...",
+    "................"
+  ];
+
+  // Level 2 Zoo Obstacle: Floating Zoo Balloon Cluster
+  const BALLOON_SPRITE = [
+    "....KKKK.KKKK...",
+    "...KRRRRKYYYYK..",
+    "..KRWRRRKYWYYYK.",
+    "..KRRRRRKYYYYYK.",
+    "..KRRRRKKEEEKK..",
+    "...KRRKKEWEEEEK.",
+    "....KK.KEEEEEEK.",
+    "....K...KEEEEK..",
+    ".....K...KEEK...",
+    "......K...KK....",
+    ".......K.K......",
+    "........K.......",
+    ".......K........",
+    "........K.......",
+    ".......K........",
+    "................"
+  ];
+
+  // Level 2 Bonus Collectible: Ice Cream Cone!
+  const ICECREAM_SPRITE = [
+    ".......KK.......",
+    "......KRRK......",
+    ".....KMMMMK.....",
+    "....KMWMMMMK....",
+    "...KMMMMMMMMK...",
+    "...KWWWWWWWWK...",
+    "..KWWGWWWWWWWK..",
+    "..KWWWWWWWWWWK..",
+    "...KKKKKKKKKK...",
+    "....KCCDDCCK....",
+    "....KDDCCDDK....",
+    ".....KCDDCK.....",
+    ".....KDCCDK.....",
+    "......KCDK......",
+    ".......KK.......",
+    "................"
+  ];
+
   const SPRITES = {
     penelopeR: [bakeSprite(PENELOPE_F1, false), bakeSprite(PENELOPE_F2, false)],
     penelopeL: [bakeSprite(PENELOPE_F1, true), bakeSprite(PENELOPE_F2, true)],
     monkey: [bakeSprite(MONKEY_F1, false), bakeSprite(MONKEY_F2, false)],
+    monkeyR: [bakeSprite(MONKEY_F1, true), bakeSprite(MONKEY_F2, true)],
+    cgaPenelopeR: [bakeSprite(PENELOPE_F1, false, CGA_SPRITE_PALETTE), bakeSprite(PENELOPE_F2, false, CGA_SPRITE_PALETTE)],
+    cgaMonkeyR: [bakeSprite(MONKEY_F1, true, CGA_SPRITE_PALETTE), bakeSprite(MONKEY_F2, true, CGA_SPRITE_PALETTE)],
     goldenMonkey: [bakeSprite(GOLDEN_MONKEY_F1, false), bakeSprite(GOLDEN_MONKEY_F2, false)],
     keeperR: [bakeSprite(KEEPER_F1, false), bakeSprite(KEEPER_F2, false)],
     keeperL: [bakeSprite(KEEPER_F1, true), bakeSprite(KEEPER_F2, true)],
@@ -1438,7 +1941,13 @@
     gooseR: [bakeSprite(GOOSE_F1, false), bakeSprite(GOOSE_F2, false)],
     gooseL: [bakeSprite(GOOSE_F1, true), bakeSprite(GOOSE_F2, true)],
     peel: bakeSprite(BANANA_PEEL, false),
-    heart: bakeSprite(HEART_SPRITE, false)
+    heart: bakeSprite(HEART_SPRITE, false),
+    turtleL: [bakeSprite(TURTLE_F1, false), bakeSprite(TURTLE_F2, false)],
+    penguinL: [bakeSprite(PENGUIN_F1, false), bakeSprite(PENGUIN_F2, false)],
+    lionL: [bakeSprite(LION_F1, false), bakeSprite(LION_F2, false)],
+    strollerL: [bakeSprite(STROLLER_F1, false), bakeSprite(STROLLER_F2, false)],
+    balloon: bakeSprite(BALLOON_SPRITE, false),
+    iceCream: bakeSprite(ICECREAM_SPRITE, false)
   };
 
   // Paint Title Card Preview Icons
@@ -1502,10 +2011,18 @@
   const peelSub = document.getElementById("peel-sub");
   const btnPeel = document.getElementById("btn-peel");
   const btnFire = document.getElementById("btn-fire");
+  const fireLabel = document.getElementById("fire-label");
+  const fireSub = document.getElementById("fire-sub");
+  const touchLayer = document.getElementById("touch-layer");
   const btnSound = document.getElementById("btn-sound");
   const btnCrt = document.getElementById("btn-crt");
   const btnPause = document.getElementById("btn-pause");
   const crtOverlay = document.getElementById("crt-overlay");
+
+  const screenSplash = document.getElementById("screen-splash");
+  const splashCanvas = document.getElementById("splash-cga-canvas");
+  const splashCtx = splashCanvas.getContext("2d");
+  const splashSrStatus = document.getElementById("splash-sr-status");
 
   const screenTitle = document.getElementById("screen-title");
   const screenPause = document.getElementById("screen-pause");
@@ -1523,6 +2040,9 @@
   let viewW = 800;
   let viewH = 600;
   let dpr = 1;
+  // Authentic low-res IBM CGA logical framebuffer (320px wide, proportional height)
+  let cgaW = 320;
+  let cgaH = 200;
 
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -1533,11 +2053,686 @@
     canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
+
+    const sw = Math.max(320, window.innerWidth);
+    const sh = Math.max(200, window.innerHeight);
+    cgaW = 320;
+    cgaH = Math.max(180, Math.min(440, Math.round(cgaW * (sh / sw))));
+    splashCanvas.width = cgaW;
+    splashCanvas.height = cgaH;
+    splashCtx.imageSmoothingEnabled = false;
   }
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 60));
   resizeCanvas();
 
-  let gameMode = "title"; // "title" | "playing" | "paused" | "victory" | "gameover"
+  let gameMode = "splash"; // "splash" | "title" | "playing" | "l2_cutscene" | "l2_playing" | "l2_escape" | "paused" | "victory" | "gameover"
+  let currentLevel = 1; // 1 = Primate Pavilion, 2 = Escape from the Zoo
+
+  // =========================================================================
+  // 4B. AUTHENTIC LOW-RES 4-COLOR IBM CGA SPLASH ENGINE
+  //     (Strict CGA Palette 1: Black, Cyan, Magenta, White + Pixel Font)
+  // =========================================================================
+  const SPLASH_TIMING = {
+    TITLE_START: 0.20,
+    TITLE_DUR: 3.60,     // Slow, steady DOS-style descent from the top!
+    MONKEY_START: 4.00,
+    MONKEY_DUR: 5.00,    // Slower, playful scamper across the bottom
+    PENELOPE_START: 7.40,// Monkey is ~68% across before Penelope bursts out!
+    PENELOPE_DUR: 4.80,  // Slower chase all the way off the right edge
+    PROMPT_TIME: 12.40   // "Press Any Key to Continue" right after Penelope exits
+  };
+
+  // Crisp 5x7 IBM-style Pixel Bitmap Font (zero anti-aliasing!)
+  const PIXEL_FONT_5X7 = {
+    "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+    "C": [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+    "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    "G": [".####", "#....", "#....", "#..##", "#...#", "#...#", ".###."],
+    "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "I": [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "J": ["..###", "...#.", "...#.", "...#.", "#..#.", "#..#.", ".##.."],
+    "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+    "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    "N": ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+    "O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+    "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+    "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+    "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+    "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+    "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+    "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+    "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+    "a": [".....", ".....", ".###.", "....#", ".####", "#...#", ".####"],
+    "b": ["#....", "#....", "####.", "#...#", "#...#", "#...#", "####."],
+    "c": [".....", ".....", ".####", "#....", "#....", "#....", ".####"],
+    "d": ["....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"],
+    "e": [".....", ".....", ".###.", "#...#", "#####", "#....", ".####"],
+    "f": ["..###", ".#...", "####.", ".#...", ".#...", ".#...", ".#..."],
+    "g": [".....", ".....", ".####", "#...#", ".####", "....#", ".###."],
+    "h": ["#....", "#....", "####.", "#...#", "#...#", "#...#", "#...#"],
+    "i": ["..#..", ".....", ".##..", "..#..", "..#..", "..#..", ".###."],
+    "j": ["...#.", ".....", "..##.", "...#.", "...#.", "#..#.", ".##.."],
+    "k": ["#....", "#....", "#..#.", "#.#..", "##...", "#.#..", "#..#."],
+    "l": [".##..", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "m": [".....", ".....", "##.#.", "#.#.#", "#.#.#", "#.#.#", "#...#"],
+    "n": [".....", ".....", "####.", "#...#", "#...#", "#...#", "#...#"],
+    "o": [".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."],
+    "p": [".....", ".....", "####.", "#...#", "####.", "#....", "#...."],
+    "q": [".....", ".....", ".####", "#...#", ".####", "....#", "....#"],
+    "r": [".....", ".....", "#.##.", "##..#", "#....", "#....", "#...."],
+    "s": [".....", ".....", ".####", "#....", ".###.", "....#", "####."],
+    "t": [".#...", ".#...", "####.", ".#...", ".#...", ".#..#", "..##."],
+    "u": [".....", ".....", "#...#", "#...#", "#...#", "#...#", ".####"],
+    "v": [".....", ".....", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    "w": [".....", ".....", "#...#", "#.#.#", "#.#.#", "#.#.#", ".#.#."],
+    "x": [".....", ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+    "y": [".....", ".....", "#...#", "#...#", ".####", "....#", ".###."],
+    "z": [".....", ".....", "#####", "...#.", "..#..", ".#...", "#####"],
+    "0": [".###.", "#..##", "#.#.#", "#.#.#", "##..#", "#...#", ".###."],
+    "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "2": [".###.", "#...#", "....#", "..##.", ".#...", "#....", "#####"],
+    "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+    "4": ["#..#.", "#..#.", "#..#.", "#####", "...#.", "...#.", "...#."],
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": [".###.", "#....", "####.", "#...#", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    "9": [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
+    ":": [".....", "..#..", "..#..", ".....", "..#..", "..#..", "....."],
+    "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+    ".": [".....", ".....", ".....", ".....", ".....", "..#..", "..#.."],
+    ",": [".....", ".....", ".....", ".....", "..#..", "..#..", ".#..."],
+    "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+    "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
+    ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+    "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
+    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."]
+  };
+
+  function measureCgaText(text, sx = 1) {
+    return Math.max(0, text.length * 6 * sx - sx);
+  }
+
+  function drawCgaText(g, text, x, y, color, sx = 1, sy = sx, topHalfColor = null) {
+    let cx = Math.round(x);
+    const cy = Math.round(y);
+    for (let i = 0; i < text.length; i++) {
+      const glyph = PIXEL_FONT_5X7[text[i]] || PIXEL_FONT_5X7[" "];
+      for (let row = 0; row < 7; row++) {
+        g.fillStyle = (topHalfColor && row < 3) ? topHalfColor : color;
+        const line = glyph[row];
+        for (let col = 0; col < 5; col++) {
+          if (line[col] === "#") {
+            g.fillRect(cx + col * sx, cy + row * sy, sx, sy);
+          }
+        }
+      }
+      cx += 6 * sx;
+    }
+  }
+
+  function drawCgaTextCentered(g, text, centerX, y, color, sx = 1, sy = sx, shadowColor = null, topHalfColor = null) {
+    const tw = measureCgaText(text, sx);
+    const x = Math.round(centerX - tw / 2);
+    if (shadowColor) {
+      drawCgaText(g, text, x + Math.max(1, sx), y + Math.max(1, Math.floor(sy * 0.7)), shadowColor, sx, sy);
+    }
+    drawCgaText(g, text, x, y, color, sx, sy, topHalfColor);
+  }
+
+  // Pixel-art CGA 10x5 frilly lace scallop template (pointing down: M=magenta, W=white, B=black, C=cyan)
+  const CGA_SCALLOP = [
+    "MWWWWWWWWM",
+    ".MWWBWWWM.",
+    "..MWWWWM..",
+    "...MMMM...",
+    "....CC...."
+  ];
+
+  // Pixel-art CGA 13x13 Victorian corner rosette
+  const CGA_ROSETTE = [
+    "....MMMMM....",
+    "..MMWWWWWMM..",
+    ".MWWMMMMMWWM.",
+    ".MWMCCCCCWM..",
+    "MWMCWWWWCMWM.",
+    "MWMCWCCWCMWM.",
+    "MWMCWCCWCMWM.",
+    "MWMCWWWWCMWM.",
+    ".MWMCCCCCMWM.",
+    ".MWWMMMMMWWM.",
+    "..MMWWWWWMM..",
+    "....MMMMM....",
+    "............."
+  ];
+
+  const CGA_CHAR_MAP = {
+    "M": CGA.MAG,
+    "W": CGA.WHT,
+    "B": CGA.BLK,
+    "C": CGA.CYN
+  };
+
+  function drawCgaDitherRect(g, x, y, w, h, colA, colB, density = 0.5) {
+    g.fillStyle = colA;
+    g.fillRect(x, y, w, h);
+    g.fillStyle = colB;
+    for (let py = y; py < y + h; py++) {
+      for (let px = x; px < x + w; px++) {
+        if (density >= 0.5) {
+          if (((px + py) & 1) === 0) g.fillRect(px, py, 1, 1);
+        } else {
+          if ((px & 1) === 0 && (py & 1) === 0) g.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+  }
+
+  function drawCgaFrillyBorder(g, w, h) {
+    const band = 7;
+
+    // 1. Solid outer CGA dithered velvet bands (cleanly masks title & characters entering/exiting)
+    drawCgaDitherRect(g, 0, 0, w, band, CGA.BLK, CGA.MAG, 0.5);
+    drawCgaDitherRect(g, 0, h - band, w, band, CGA.BLK, CGA.MAG, 0.5);
+    drawCgaDitherRect(g, 0, 0, band, h, CGA.BLK, CGA.MAG, 0.5);
+    drawCgaDitherRect(g, w - band, 0, band, h, CGA.BLK, CGA.MAG, 0.5);
+
+    // Outer 1px black edge & inner cyan piping + dotted white stitch line
+    g.fillStyle = CGA.BLK;
+    g.fillRect(0, 0, w, 1);
+    g.fillRect(0, h - 1, w, 1);
+    g.fillRect(0, 0, 1, h);
+    g.fillRect(w - 1, 0, 1, h);
+
+    g.fillStyle = CGA.CYN;
+    g.fillRect(2, 2, w - 4, 1);
+    g.fillRect(2, h - 3, w - 4, 1);
+    g.fillRect(2, 2, 1, h - 4);
+    g.fillRect(w - 3, 2, 1, h - 4);
+
+    // White dashed stitch line
+    g.fillStyle = CGA.WHT;
+    for (let x = 4; x < w - 4; x += 4) {
+      g.fillRect(x, 4, 2, 1);
+      g.fillRect(x, h - 5, 2, 1);
+    }
+    for (let y = 4; y < h - 4; y += 4) {
+      g.fillRect(4, y, 1, 2);
+      g.fillRect(w - 5, y, 1, 2);
+    }
+
+    // 2. Chunky pixel-art lace scallops pointing inward along all 4 sides
+    const step = 8;
+    // Top & Bottom edges
+    for (let sx = band + 2; sx <= w - band - 10; sx += step) {
+      for (let r = 0; r < CGA_SCALLOP.length; r++) {
+        const row = CGA_SCALLOP[r];
+        for (let c = 0; c < row.length; c++) {
+          const col = CGA_CHAR_MAP[row[c]];
+          if (!col) continue;
+          g.fillStyle = col;
+          g.fillRect(sx + c, band + r, 1, 1);             // Top pointing down
+          g.fillRect(sx + c, h - band - 1 - r, 1, 1);     // Bottom pointing up
+        }
+      }
+    }
+    // Left & Right edges
+    for (let sy = band + 2; sy <= h - band - 10; sy += step) {
+      for (let r = 0; r < CGA_SCALLOP.length; r++) {
+        const row = CGA_SCALLOP[r];
+        for (let c = 0; c < row.length; c++) {
+          const col = CGA_CHAR_MAP[row[c]];
+          if (!col) continue;
+          g.fillStyle = col;
+          g.fillRect(band + r, sy + c, 1, 1);             // Left pointing right
+          g.fillRect(w - band - 1 - r, sy + c, 1, 1);     // Right pointing left
+        }
+      }
+    }
+
+    // 3. Four chunky pixel corner rosettes
+    const corners = [
+      [1, 1],
+      [w - 14, 1],
+      [1, h - 14],
+      [w - 14, h - 14]
+    ];
+    for (const [cx, cy] of corners) {
+      for (let r = 0; r < CGA_ROSETTE.length; r++) {
+        const row = CGA_ROSETTE[r];
+        for (let c = 0; c < row.length; c++) {
+          const col = CGA_CHAR_MAP[row[c]];
+          if (col) {
+            g.fillStyle = col;
+            g.fillRect(cx + c, cy + r, 1, 1);
+          }
+        }
+      }
+    }
+  }
+
+  function drawCgaSpeechBubble(g, centerX, bottomY, text) {
+    const tw = measureCgaText(text, 1);
+    const pw = tw + 8;
+    const ph = 13;
+    const bx = Math.max(15, Math.min(cgaW - 15 - pw, Math.round(centerX - pw / 2)));
+    const by = Math.round(bottomY - ph);
+
+    g.fillStyle = CGA.MAG;
+    g.fillRect(bx - 1, by - 1, pw + 2, ph + 2);
+    g.fillStyle = CGA.WHT;
+    g.fillRect(bx, by, pw, ph);
+
+    // Pixel speech pointer
+    const tx = Math.max(bx + 3, Math.min(bx + pw - 5, Math.round(centerX)));
+    g.fillStyle = CGA.MAG;
+    g.fillRect(tx - 1, by + ph + 1, 4, 2);
+    g.fillStyle = CGA.WHT;
+    g.fillRect(tx, by + ph, 2, 2);
+
+    drawCgaText(g, text, bx + 4, by + 3, CGA.BLK, 1, 1);
+  }
+
+  const splashState = {
+    time: 0,
+    ready: false,
+    advancing: false,
+    titleSparkled: false,
+    leitmotifPlayed: false,
+    leitmotifPending: false,
+    soundUnlockedAt: -1,
+    monkeyDustTimer: 0,
+    penelopeDustTimer: 0,
+    particles: [],
+    stars: Array.from({ length: 34 }, (_, i) => ({
+      rx: ((i * 73 + 17) % 100) / 100,
+      ry: ((i * 41 + 11) % 62) / 100,
+      cyan: i % 3 === 0,
+      phase: i * 0.9,
+      speed: 2.0 + (i % 4) * 0.6
+    }))
+  };
+
+  function easeOutCubic(x) {
+    return 1 - Math.pow(1 - x, 3);
+  }
+
+  function spawnSplashDust(x, y) {
+    for (let i = 0; i < 2; i++) {
+      splashState.particles.push({
+        x: x + (Math.random() - 0.5) * 4,
+        y: y + (Math.random() - 0.5) * 2,
+        vx: -10 - Math.random() * 14,
+        vy: -5 - Math.random() * 8,
+        life: 0.35 + Math.random() * 0.25,
+        size: i === 0 ? 2 : 1,
+        color: i === 0 ? CGA.WHT : CGA.CYN
+      });
+    }
+  }
+
+  function spawnSplashSparkles(cx, cy, spreadW) {
+    const cols = [CGA.CYN, CGA.WHT, CGA.MAG];
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 14 + Math.random() * 32;
+      splashState.particles.push({
+        x: cx + (Math.random() - 0.5) * spreadW,
+        y: cy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 6,
+        life: 0.45 + Math.random() * 0.45,
+        size: (i % 2 === 0) ? 2 : 1,
+        color: cols[i % cols.length]
+      });
+    }
+  }
+
+  function triggerPenelopeLeitmotifIfNeeded() {
+    if (splashState.leitmotifPlayed) return;
+    const p = audio.unlock();
+    if (audio.playPenelopeLeitmotif()) {
+      splashState.leitmotifPlayed = true;
+      splashState.leitmotifPending = false;
+    } else {
+      splashState.leitmotifPending = true;
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (gameMode === "splash" && !splashState.leitmotifPlayed && splashState.time >= SPLASH_TIMING.PENELOPE_START) {
+            if (audio.playPenelopeLeitmotif()) {
+              splashState.leitmotifPlayed = true;
+              splashState.leitmotifPending = false;
+            }
+          }
+        });
+      }
+    }
+  }
+
+  function unlockSplashAudioFromGesture() {
+    const wasLocked = !audio.ctx || audio.ctx.state !== "running";
+    const p = audio.unlock();
+    const onRunning = () => {
+      if (wasLocked && splashState.soundUnlockedAt < 0) {
+        splashState.soundUnlockedAt = splashState.time;
+        // Soft friendly 8-bit chirp confirming audio is live (unless leitmotif is firing right now)
+        if (splashState.time < SPLASH_TIMING.PENELOPE_START) {
+          audio.playPowerup();
+        }
+      }
+      if (splashState.time >= SPLASH_TIMING.PENELOPE_START && !splashState.leitmotifPlayed) {
+        triggerPenelopeLeitmotifIfNeeded();
+      }
+    };
+    if (audio.ctx && audio.ctx.state === "running") {
+      onRunning();
+    } else if (p && typeof p.then === "function") {
+      p.then(() => {
+        if (audio.ctx && audio.ctx.state === "running") onRunning();
+      });
+    }
+  }
+
+  function updateSplash(dt) {
+    splashState.time += dt;
+    const t = splashState.time;
+    const T = SPLASH_TIMING;
+
+    // 1. Slow title settle sparkle
+    const titleP = Math.max(0, Math.min(1, (t - T.TITLE_START) / T.TITLE_DUR));
+    if (!splashState.titleSparkled && titleP >= 0.98) {
+      splashState.titleSparkled = true;
+      const titleRestY = Math.round(Math.max(26, cgaH * 0.16));
+      spawnSplashSparkles(cgaW / 2, titleRestY + 22, 180);
+    }
+
+    // 2. Bottom chase coordinates in CGA space
+    const innerBottom = cgaH - 13;
+    const pathH = 22;
+    const groundY = innerBottom - 5;
+    const spriteSize = 32; // Crisp 2x scale of 16x16 sprites in 320px CGA space!
+
+    if (t >= T.MONKEY_START && t <= T.MONKEY_START + T.MONKEY_DUR) {
+      splashState.monkeyDustTimer -= dt;
+      if (splashState.monkeyDustTimer <= 0) {
+        splashState.monkeyDustTimer = 0.18;
+        const mp = (t - T.MONKEY_START) / T.MONKEY_DUR;
+        const mx = -spriteSize + (cgaW + spriteSize * 2) * mp;
+        spawnSplashDust(mx - 8, groundY - 2);
+      }
+    }
+
+    if (t >= T.PENELOPE_START && t <= T.PENELOPE_START + T.PENELOPE_DUR) {
+      // Play Penelope's 8-bit leitmotif the moment she enters the screen (and immediately if audio becomes unlocked!)
+      if (!splashState.leitmotifPlayed) {
+        if (!splashState.leitmotifPending || (audio.ctx && audio.ctx.state === "running")) {
+          triggerPenelopeLeitmotifIfNeeded();
+        }
+      }
+      splashState.penelopeDustTimer -= dt;
+      if (splashState.penelopeDustTimer <= 0) {
+        splashState.penelopeDustTimer = 0.16;
+        const pp = (t - T.PENELOPE_START) / T.PENELOPE_DUR;
+        const px = -spriteSize + (cgaW + spriteSize * 2) * pp;
+        spawnSplashDust(px - 8, groundY - 2);
+      }
+    }
+
+    // 3. Reveal "Press Any Key to Continue" right after Penelope runs off screen
+    if (!splashState.ready && t >= T.PROMPT_TIME) {
+      splashState.ready = true;
+      if (splashSrStatus) {
+        splashSrStatus.textContent = "Press Any Key to Continue. Tap the screen on iPad to start Level 1.";
+      }
+    }
+
+    // 4. Update CGA particles
+    for (let i = splashState.particles.length - 1; i >= 0; i--) {
+      const p = splashState.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.93;
+      p.vy *= 0.93;
+      p.life -= dt;
+      if (p.life <= 0) splashState.particles.splice(i, 1);
+    }
+  }
+
+  function renderSplash() {
+    const g = splashCtx;
+    const w = cgaW;
+    const h = cgaH;
+    const t = splashState.time;
+    const T = SPLASH_TIMING;
+    g.imageSmoothingEnabled = false;
+
+    // 1. Pure CGA black night sky
+    g.fillStyle = CGA.BLK;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle classic CGA magenta/black dithered twilight horizon band above the bushes
+    const innerBottom = h - 13;
+    const pathH = 22;
+    const pathTop = innerBottom - pathH;
+    drawCgaDitherRect(g, 7, pathTop - 22, w - 14, 18, CGA.BLK, CGA.MAG, 0.25);
+
+    // 2. Twinkling 1px CGA stars (strictly cyan & white)
+    for (const s of splashState.stars) {
+      const blinkOn = Math.sin(t * s.speed + s.phase) > -0.25;
+      if (!blinkOn) continue;
+      g.fillStyle = s.cyan ? CGA.CYN : CGA.WHT;
+      const sx = Math.round(14 + s.rx * (w - 28));
+      const sy = Math.round(14 + s.ry * (pathTop - 24));
+      g.fillRect(sx, sy, 1, 1);
+    }
+
+    // 3. Chunky CGA pixel zoo bushes + sandy/cobble pathway along bottom
+    // Bushes (cyan/black checkerboard dithered pixel hills + magenta pixel blossoms)
+    for (let bx = 6; bx < w - 4; bx += 16) {
+      const bh = 8 + ((bx * 3) % 5);
+      drawCgaDitherRect(g, bx, pathTop - bh, 14, bh, CGA.BLK, CGA.CYN, 0.5);
+      // Bright cyan pixel crown
+      g.fillStyle = CGA.CYN;
+      g.fillRect(bx + 2, pathTop - bh - 1, 10, 1);
+      g.fillRect(bx + 4, pathTop - bh - 2, 6, 1);
+      // Occasional magenta pixel flower
+      if (((bx - 6) / 16) % 2 === 0) {
+        g.fillStyle = CGA.MAG;
+        g.fillRect(bx + 6, pathTop - bh + 2, 2, 2);
+      }
+    }
+
+    // Crisp cyan grass curb
+    g.fillStyle = CGA.CYN;
+    g.fillRect(7, pathTop, w - 14, 2);
+    g.fillStyle = CGA.WHT;
+    for (let gx = 12; gx < w - 12; gx += 12) {
+      g.fillRect(gx, pathTop - 1, 2, 1);
+    }
+
+    // Bottom CGA pathway (black base + sparse magenta dither + crisp white pixel pebbles)
+    drawCgaDitherRect(g, 7, pathTop + 2, w - 14, pathH + 6, CGA.BLK, CGA.MAG, 0.25);
+    g.fillStyle = CGA.WHT;
+    for (let px = 14; px < w - 14; px += 22) {
+      g.fillRect(px, pathTop + 7, 3, 1);
+      g.fillRect(px + 10, pathTop + 14, 2, 1);
+    }
+
+    // 4. Slowly descending CGA title: "Penelope Snuffkins: Zoo Monkey Escape"
+    const titleRestY = Math.round(Math.max(24, h * 0.14));
+    const titleStartY = -58;
+    const titleP = Math.max(0, Math.min(1, (t - T.TITLE_START) / T.TITLE_DUR));
+    let titleY;
+    if (titleP < 1) {
+      // Slow, steady retro linear scroll-down from behind the top frilly border
+      titleY = Math.round(titleStartY + (titleRestY - titleStartY) * titleP);
+    } else {
+      // Gentle slow 1px pixel hover after settling
+      titleY = titleRestY + Math.round(Math.sin((t - (T.TITLE_START + T.TITLE_DUR)) * 1.8));
+    }
+
+    // Line 1: "Penelope Snuffkins:" (white with magenta pixel shadow)
+    drawCgaTextCentered(g, "Penelope Snuffkins:", w / 2, titleY, CGA.WHT, 2, 2, CGA.MAG);
+
+    // Ornate CGA pixel flourish divider
+    const divY = titleY + 18;
+    g.fillStyle = CGA.MAG;
+    g.fillRect(Math.round(w / 2 - 74), divY + 1, 64, 1);
+    g.fillRect(Math.round(w / 2 + 10), divY + 1, 64, 1);
+    g.fillStyle = CGA.CYN;
+    g.fillRect(Math.round(w / 2 - 54), divY, 44, 1);
+    g.fillRect(Math.round(w / 2 + 10), divY, 44, 1);
+    // Center pixel diamond
+    g.fillStyle = CGA.WHT;
+    g.fillRect(Math.round(w / 2 - 1), divY - 1, 3, 3);
+    g.fillStyle = CGA.CYN;
+    g.fillRect(Math.round(w / 2), divY, 1, 1);
+
+    // Line 2: "ZOO MONKEY ESCAPE" (tall chunky CGA banner: white top / cyan bottom + magenta 3D shadow!)
+    drawCgaTextCentered(g, "ZOO MONKEY ESCAPE", w / 2, titleY + 25, CGA.CYN, 2, 3, CGA.MAG, CGA.WHT);
+
+    // 5. Particles (sparkles & dust)
+    for (const p of splashState.particles) {
+      g.fillStyle = p.color;
+      g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+
+    // 6. Slower bottom chase: Monkey runs across first, Penelope chases once Monkey is ~67% across!
+    const groundY = innerBottom - 4;
+    const spriteSize = 32; // 16x16 * 2 crisp CGA pixels
+
+    // Monkey
+    if (t >= T.MONKEY_START && t <= T.MONKEY_START + T.MONKEY_DUR) {
+      const mp = (t - T.MONKEY_START) / T.MONKEY_DUR;
+      const mx = Math.round(-spriteSize + (w + spriteSize * 2) * mp);
+      const hop = Math.round(Math.abs(Math.sin(t * 9.5)) * 7);
+      const mFrame = Math.floor(t * 8) % 2;
+
+      // Chunky pixel ground shadow
+      g.fillStyle = CGA.BLK;
+      g.fillRect(mx - 8, groundY - 1, 16, 2);
+
+      g.drawImage(
+        SPRITES.cgaMonkeyR[mFrame],
+        mx - 16,
+        groundY - 29 - hop,
+        spriteSize,
+        spriteSize
+      );
+
+      if (mp > 0.18 && mp < 0.56) {
+        drawCgaSpeechBubble(g, mx + 2, groundY - 32 - hop, "OOK! HEE!");
+      }
+    }
+
+    // Penelope Snuffkins running after her, off the right edge!
+    if (t >= T.PENELOPE_START && t <= T.PENELOPE_START + T.PENELOPE_DUR) {
+      const pp = (t - T.PENELOPE_START) / T.PENELOPE_DUR;
+      const px = Math.round(-spriteSize + (w + spriteSize * 2) * pp);
+      const stride = Math.round(Math.abs(Math.sin(t * 11)) * 3);
+      const pFrame = Math.floor(t * 9.5) % 2;
+
+      g.fillStyle = CGA.BLK;
+      g.fillRect(px - 8, groundY - 1, 16, 2);
+
+      g.drawImage(
+        SPRITES.cgaPenelopeR[pFrame],
+        px - 16,
+        groundY - 30 - stride,
+        spriteSize,
+        spriteSize
+      );
+
+      if (pp > 0.18 && pp < 0.60) {
+        drawCgaSpeechBubble(g, px + 4, groundY - 33 - stride, "COME BACK!");
+      }
+    }
+
+    // 7. "Press Any Key to Continue" (classic blinking CGA box!)
+    if (splashState.ready) {
+      const blink = Math.floor(t * 2.4) % 2 === 0;
+      const boxW = 172;
+      const boxH = 21;
+      const boxX = Math.round((w - boxW) / 2);
+      const boxY = Math.round(titleRestY + 58 + Math.max(0, (pathTop - (titleRestY + 58) - 42) * 0.45));
+
+      // Double-line CGA arcade frame
+      g.fillStyle = CGA.BLK;
+      g.fillRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
+      g.fillStyle = blink ? CGA.CYN : CGA.MAG;
+      g.fillRect(boxX, boxY, boxW, boxH);
+      g.fillStyle = CGA.BLK;
+      g.fillRect(boxX + 2, boxY + 2, boxW - 4, boxH - 4);
+      g.fillStyle = CGA.WHT;
+      g.fillRect(boxX + 3, boxY + 3, boxW - 6, 1);
+      g.fillRect(boxX + 3, boxY + boxH - 4, boxW - 6, 1);
+
+      drawCgaTextCentered(
+        g,
+        "Press Any Key to Continue",
+        w / 2,
+        boxY + 7,
+        blink ? CGA.WHT : CGA.CYN,
+        1,
+        1
+      );
+
+      drawCgaTextCentered(
+        g,
+        "Tap screen on iPad",
+        w / 2,
+        boxY + boxH + 6,
+        blink ? CGA.MAG : CGA.WHT,
+        1,
+        1
+      );
+    }
+
+    // 7B. Crisp CGA sound-unlock cue when browser autoplay policy holds WebAudio suspended
+    const audioRunning = !!(audio.ctx && audio.ctx.state === "running");
+    if (!audioRunning && !splashState.ready) {
+      const blinkSnd = Math.floor(t * 2.2) % 2 === 0;
+      const pillW = 148;
+      const pillX = Math.round((w - pillW) / 2);
+      const pillY = 14;
+      g.fillStyle = CGA.BLK;
+      g.fillRect(pillX, pillY, pillW, 11);
+      g.fillStyle = blinkSnd ? CGA.CYN : CGA.MAG;
+      g.fillRect(pillX, pillY, pillW, 1);
+      g.fillRect(pillX, pillY + 10, pillW, 1);
+      drawCgaTextCentered(g, "TAP FOR 8-BIT SOUND", w / 2, pillY + 2, blinkSnd ? CGA.WHT : CGA.CYN, 1, 1);
+    } else if (splashState.soundUnlockedAt >= 0 && t - splashState.soundUnlockedAt < 1.3 && !splashState.ready) {
+      drawCgaTextCentered(g, "8-BIT SOUND ON!", w / 2, 16, CGA.CYN, 1, 1);
+    }
+
+    // 8. Draw the chunky CGA frilly border LAST so title & runners emerge cleanly from behind it!
+    drawCgaFrillyBorder(g, w, h);
+  }
+
+  function advanceFromSplash() {
+    if (gameMode !== "splash" || !splashState.ready || splashState.advancing) return;
+    splashState.advancing = true;
+    audio.unlock();
+    audio.playGateUnlock();
+    screenSplash.classList.add("fading");
+    startNewGame();
+    setTimeout(() => {
+      screenSplash.classList.add("hidden");
+      screenSplash.classList.remove("fading");
+    }, 240);
+  }
+
+  // Attempt early audio unlock so Penelope's leitmotif plays automatically where browser allows
+  audio.unlock();
   let animTime = 0;
   let elapsedLevelTime = 0;
   let shakeTime = 0;
@@ -1707,10 +2902,1189 @@
   }
 
   function updateHud() {
+    if (currentLevel === 2) {
+      hudMonkeys.textContent = `CONES: ${l2.cones}`;
+      hudHearts.textContent = "♥".repeat(Math.max(0, l2.hearts)) + "♡".repeat(Math.max(0, l2.maxHearts - l2.hearts));
+      hudScore.textContent = "SCORE: " + String(score).padStart(4, "0");
+      const pct = Math.min(100, Math.max(0, Math.floor((l2.dist / l2.courseDist) * 100)));
+      exitBadge.textContent = pct >= 92 ? "ZOO GATES AHEAD! ▶" : `ZOO GATES: ${pct}%`;
+      return;
+    }
     const req = LEVEL_1.requiredMonkeys;
     hudMonkeys.textContent = `MONKEYS: ${rescuedCount}/${req}` + (rescuedCount > req ? ` (+${rescuedCount - req})` : "");
     hudHearts.textContent = "♥".repeat(Math.max(0, player.hearts)) + "♡".repeat(Math.max(0, player.maxHearts - player.hearts));
     hudScore.textContent = "SCORE: " + String(score).padStart(4, "0");
+  }
+
+  function syncTouchControlsForMode() {
+    if (gameMode === "l2_cutscene" || gameMode === "l2_escape") {
+      touchLayer.classList.add("hidden");
+      touchLayer.classList.remove("level2");
+    } else if (currentLevel === 2) {
+      touchLayer.classList.remove("hidden");
+      touchLayer.classList.add("level2");
+      fireLabel.textContent = "▲ JUMP";
+      fireSub.textContent = "2X AIR";
+    } else {
+      touchLayer.classList.remove("hidden");
+      touchLayer.classList.remove("level2");
+      fireLabel.textContent = "FIRE";
+      fireSub.textContent = "POPPER";
+    }
+  }
+
+  // =========================================================================
+  // 4C. LEVEL 2: "ESCAPE FROM THE ZOO" (CUTSCENE SET-PIECE + SIDE-SCROLLER)
+  // =========================================================================
+  const l2 = {
+    cutsceneTime: 0,
+    cutsceneAlerted: false,
+    cutsceneMonkeysIn: 0,
+    courseDist: 6400,
+    dist: 0,
+    scrollSpeed: 245,
+    px: 220,
+    py: 0, // offset above ground (<= 0, 0 = on ground)
+    vy: 0,
+    jumpsLeft: 2,
+    coyoteTimer: 0,
+    jumpBuffer: 0,
+    walkPhase: 0,
+    hearts: 3,
+    maxHearts: 3,
+    invuln: 0,
+    lead: 165,       // Current pixel lead ahead of the chasing Zoo Guard
+    maxLead: 235,
+    slowTimer: 0,    // Active slowdown when bumping a balloon, animal, or stroller
+    boostTimer: 0,   // Active speed boost when grabbing an ice cream cone
+    cones: 0,
+    totalCones: 0,
+    guardX: 60,
+    guardPhase: 0,
+    escapeTimer: 0,
+    escapePenelopeX: 0,
+    escapeGuardX: 0,
+    victoryShown: false,
+    obstacles: [],
+    collectibles: [],
+    clouds: Array.from({ length: 8 }, (_, i) => ({
+      x: i * 190 + (i % 3) * 45,
+      y: 38 + (i % 4) * 32,
+      w: 58 + (i % 3) * 24,
+      speed: 14 + (i % 3) * 6
+    }))
+  };
+
+  function buildLevel2Course() {
+    const obs = [];
+    const cols = [];
+
+    // Hand-tuned, rhythmic, fair side-scroller course featuring zoo animals,
+    // baby strollers, floating balloons, and a selective set of bonus ice cream cones!
+    const patterns = [
+      { x: 520,  kind: "turtle" },
+      { x: 860,  kind: "stroller" },
+      { x: 1200, kind: "penguin" },
+      { x: 1520, kind: "balloon",  yOff: 56 },
+      { x: 1850, kind: "goose" },
+      { x: 2170, kind: "stroller" },
+      { x: 2470, kind: "turtle" },
+      { x: 2740, kind: "balloon",  yOff: 92 }, // high balloon — run under or hop over!
+      { x: 3060, kind: "lion" },
+      { x: 3390, kind: "stroller" },
+      { x: 3670, kind: "penguin" },
+      { x: 3980, kind: "balloon",  yOff: 50 },
+      { x: 4290, kind: "goose" },
+      { x: 4590, kind: "stroller" },
+      { x: 4860, kind: "turtle" },
+      { x: 5150, kind: "lion" },
+      { x: 5460, kind: "balloon",  yOff: 58 },
+      { x: 5760, kind: "penguin" },
+      { x: 6040, kind: "stroller" }
+    ];
+
+    for (const p of patterns) {
+      const baseSpeed =
+        p.kind === "lion" ? 54 :
+        p.kind === "goose" ? 42 :
+        p.kind === "penguin" ? 36 :
+        p.kind === "stroller" ? 28 :
+        p.kind === "turtle" ? 18 : 0;
+
+      obs.push({
+        x: p.x,
+        kind: p.kind,
+        yOff: p.yOff || 0,
+        speed: baseSpeed,
+        phase: Math.random() * Math.PI * 2,
+        hit: false
+      });
+    }
+
+    // 10 well-spaced, high-value ice cream cones across the course (each boosts Penelope ahead!)
+    const coneSpots = [
+      [700, 56],
+      [1200, 92],
+      [1680, 48],
+      [2170, 114],
+      [2740, 42],
+      [3230, 62],
+      [3980, 128],
+      [4590, 114],
+      [5150, 118],
+      [5880, 54]
+    ];
+    coneSpots.forEach(([cx, cy], idx) => {
+      cols.push({
+        x: cx,
+        yOff: cy,
+        collected: false,
+        bob: idx * 0.85
+      });
+    });
+
+    l2.obstacles = obs;
+    l2.collectibles = cols;
+    l2.totalCones = cols.length;
+  }
+
+  function startLevel2Cutscene() {
+    audio.unlock();
+    keys.clear();
+    input.moveX = 0;
+    input.moveY = 0;
+    input.firing = false;
+    currentLevel = 2;
+    gameMode = "l2_cutscene";
+    l2.cutsceneTime = 0;
+    l2.cutsceneAlerted = false;
+    l2.cutsceneMonkeysIn = 0;
+    l2.hearts = 3;
+    l2.cones = 0;
+    l2.dist = 0;
+    particles = [];
+    popups = [];
+    confetti = [];
+
+    screenSplash.classList.add("hidden");
+    screenTitle.classList.add("hidden");
+    screenPause.classList.add("hidden");
+    screenVictory.classList.add("hidden");
+    screenGameOver.classList.add("hidden");
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+
+    syncTouchControlsForMode();
+    updateHud();
+    audio.setTrack("title", true);
+  }
+
+  function startLevel2Gameplay(resetScore = false) {
+    audio.unlock();
+    keys.clear();
+    input.moveX = 0;
+    input.moveY = 0;
+    input.firing = false;
+    currentLevel = 2;
+    gameMode = "l2_playing";
+
+    if (resetScore) score = 0;
+    elapsedLevelTime = 0;
+    shakeTime = 0;
+    particles = [];
+    popups = [];
+    confetti = [];
+
+    l2.dist = 0;
+    l2.scrollSpeed = 248;
+    l2.px = Math.round(Math.min(260, viewW * 0.28));
+    l2.py = 0;
+    l2.vy = 0;
+    l2.jumpsLeft = 2;
+    l2.coyoteTimer = 0;
+    l2.jumpBuffer = 0;
+    l2.walkPhase = 0;
+    l2.hearts = 3;
+    l2.maxHearts = 3;
+    l2.invuln = 0;
+    l2.lead = 165;
+    l2.slowTimer = 0;
+    l2.boostTimer = 0;
+    l2.cones = 0;
+    l2.guardX = Math.max(24, l2.px - l2.lead);
+    l2.guardPhase = 0;
+    l2.escapeTimer = 0;
+    l2.victoryShown = false;
+    buildLevel2Course();
+
+    screenSplash.classList.add("hidden");
+    screenTitle.classList.add("hidden");
+    screenPause.classList.add("hidden");
+    screenVictory.classList.add("hidden");
+    screenGameOver.classList.add("hidden");
+
+    dangerBadge.classList.remove("active");
+    dangerBadge.textContent = "! GUARD RIGHT BEHIND YOU !";
+    exitBadge.classList.add("active");
+    dangerVignette.style.opacity = "0";
+
+    syncTouchControlsForMode();
+    updateHud();
+    audio.setTrack("l2_run", true);
+  }
+
+  function triggerLevel2Jump() {
+    if (gameMode !== "l2_playing") return;
+    l2.jumpBuffer = 0.13;
+  }
+
+  function executeLevel2JumpIfReady() {
+    if (l2.jumpBuffer <= 0) return;
+    if (l2.py >= -2 || l2.coyoteTimer > 0) {
+      l2.vy = -575;
+      l2.py = -2;
+      l2.jumpsLeft = 1;
+      l2.coyoteTimer = 0;
+      l2.jumpBuffer = 0;
+      audio.playJump(false);
+      const gy = Math.round(viewH * 0.77);
+      spawnParticles(l2.px, gy - 4, "#fff6dc", 7, 90);
+    } else if (l2.jumpsLeft > 0) {
+      l2.vy = -495;
+      l2.jumpsLeft = 0;
+      l2.jumpBuffer = 0;
+      audio.playJump(true);
+      const gy = Math.round(viewH * 0.77);
+      spawnParticles(l2.px, gy + l2.py, "#5ce1e6", 9, 110);
+      spawnPopup(l2.px, gy + l2.py - 36, "HOP!", "#5ce1e6");
+    }
+  }
+
+  function releaseLevel2Jump() {
+    if (gameMode === "l2_playing" && l2.vy < -230) {
+      l2.vy *= 0.68;
+    }
+  }
+
+  function damageLevel2Player(msg) {
+    if (l2.invuln > 0) return;
+    // Hitting balloons, zoo animals, or strollers slows Penelope down so the Zoo Guard closes in!
+    l2.slowTimer = 1.15;
+    l2.boostTimer = 0;
+    l2.invuln = 1.25;
+    l2.lead = Math.max(18, l2.lead - 14); // immediate stumble knockback
+    audio.playHurt();
+    addShake(0.22, 6);
+    const gy = Math.round(viewH * 0.77);
+    spawnParticles(l2.px, gy + l2.py - 20, "#ff4757", 14, 140);
+    spawnPopup(l2.px, gy + l2.py - 48, msg + " (SLOWED!)", "#ff4757");
+    updateHud();
+  }
+
+  function triggerLevel2Escape() {
+    gameMode = "l2_escape";
+    l2.escapeTimer = 0;
+    l2.escapePenelopeX = l2.px;
+    l2.escapeGuardX = l2.guardX;
+    l2.victoryShown = false;
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+    syncTouchControlsForMode();
+
+    // Bonus points for ice cream cones, hearts remaining, and clearing the zoo gates!
+    score += 750 + l2.hearts * 250;
+    saveHighScore(score);
+    updateHud();
+
+    // TRIUMPHANT PENELOPE SNUFFKINS 8-BIT LEITMOTIF!
+    audio.setTrack("l2_victory", true);
+
+    // Celebratory confetti explosion
+    confetti = [];
+    const cols = ["#ffd24c", "#3ddc84", "#5ce1e6", "#ff7eb6", "#ffffff", "#ff9f43"];
+    for (let i = 0; i < 110; i++) {
+      confetti.push({
+        x: viewW * Math.random(),
+        y: -20 - Math.random() * 180,
+        vx: (Math.random() - 0.5) * 160,
+        vy: 85 + Math.random() * 155,
+        size: 6 + Math.random() * 6,
+        color: cols[i % cols.length],
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 8
+      });
+    }
+  }
+
+  function showLevel2VictoryCard() {
+    l2.victoryShown = true;
+    gameMode = "victory";
+    const mins = Math.floor(elapsedLevelTime / 60);
+    const secs = String(Math.floor(elapsedLevelTime % 60)).padStart(2, "0");
+
+    document.getElementById("vic-eyebrow").textContent = "LEVEL 2 COMPLETE — ESCAPE FROM THE ZOO!";
+    document.getElementById("vic-title").textContent = "ESCAPED THE ZOO!";
+    document.getElementById("victory-msg").textContent =
+      "Penelope Snuffkins leapt past the zoo animals, strollers, and balloons and dashed right through the Zoo Gates — now off to find Clara!";
+    document.getElementById("vic-stat1-label").textContent = "Ice Cream Cones";
+    document.getElementById("vic-monkeys").textContent = `${l2.cones} / ${l2.totalCones}`;
+    document.getElementById("vic-time").textContent = `${mins}:${secs}`;
+    document.getElementById("vic-score").textContent = String(score).padStart(4, "0");
+    document.getElementById("vic-high").textContent = String(highScore).padStart(4, "0");
+    document.getElementById("vic-next-note").textContent =
+      "Hooray! Penelope is free and on her way to find Clara!";
+
+    document.getElementById("btn-next-level").style.display = "none";
+    const btnAgain = document.getElementById("btn-play-again-win");
+    btnAgain.className = "primary-btn";
+    btnAgain.textContent = "PLAY LEVEL 2 AGAIN";
+    document.getElementById("btn-back-l1-win").style.display = "inline-block";
+
+    screenVictory.classList.remove("hidden");
+  }
+
+  function triggerLevel2GameOver() {
+    gameMode = "gameover";
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+    saveHighScore(score);
+    audio.setTrack("gameover", true);
+
+    document.getElementById("go-eyebrow").textContent = "OOPS! CAUGHT INSIDE THE ZOO!";
+    document.getElementById("go-title").innerHTML = "CAUGHT BY THE<br>ZOO GUARD!";
+    document.getElementById("go-msg").textContent =
+      "The zoo guard caught up to Penelope Snuffkins! Jump over animals, strollers, and balloons so they don't slow you down, and grab ice cream cones to pull ahead!";
+    document.getElementById("go-stat1-label").textContent = "Ice Cream Cones";
+    document.getElementById("go-monkeys").textContent = `${l2.cones}`;
+    document.getElementById("go-score").textContent = String(score).padStart(4, "0");
+    document.getElementById("btn-retry").textContent = "TRY LEVEL 2 AGAIN";
+    document.getElementById("btn-go-l1").style.display = "inline-block";
+
+    screenGameOver.classList.remove("hidden");
+  }
+
+  function updateLevel2Cutscene(dt) {
+    l2.cutsceneTime += dt;
+    const t = l2.cutsceneTime;
+
+    // Pop monkeys into enclosure between t = 1.4s and 3.0s
+    const targetMonkeysIn = t < 1.35 ? 0 : Math.min(5, Math.floor((t - 1.35) / 0.34) + 1);
+    while (l2.cutsceneMonkeysIn < targetMonkeysIn) {
+      l2.cutsceneMonkeysIn++;
+      audio.playMonkeyRescue(l2.cutsceneMonkeysIn === 5);
+      const encX = viewW * 0.72;
+      const gy = Math.round(viewH * 0.74);
+      spawnParticles(encX, gy - 32, "#ffd24c", 10, 110);
+      spawnPopup(encX + (l2.cutsceneMonkeysIn - 3) * 14, gy - 54, "♥", "#ff7eb6");
+    }
+
+    // Zoo Guard spots Penelope at t = 3.55s!
+    if (!l2.cutsceneAlerted && t >= 3.55) {
+      l2.cutsceneAlerted = true;
+      audio.setTrack("none");
+      audio.playAlertWhistle();
+      addShake(0.18, 4);
+    }
+
+    // Update particles & popups during cutscene
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.y += pp.vy * dt;
+      pp.life -= dt;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    // Auto-start side-scroller after the text scroll completes!
+    if (t >= 12.2) {
+      startLevel2Gameplay(false);
+    }
+  }
+
+  function updateLevel2(dt) {
+    if (gameMode === "l2_escape") {
+      l2.escapeTimer += dt;
+      l2.walkPhase += dt * 15;
+      l2.escapePenelopeX += 260 * dt;
+      for (const c of confetti) {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += 120 * dt;
+        c.rot += c.vr * dt;
+      }
+      if (!l2.victoryShown && l2.escapeTimer >= 1.65) {
+        showLevel2VictoryCard();
+      }
+      return;
+    }
+
+    elapsedLevelTime += dt;
+    const progress = Math.min(1, l2.dist / l2.courseDist);
+    const baseSpeed = 248 + progress * 62;
+
+    // Slowdown from hitting animals/balloons/strollers vs speed boost from ice cream cones!
+    let speedMult = 1.0;
+    if (l2.slowTimer > 0) {
+      l2.slowTimer = Math.max(0, l2.slowTimer - dt);
+      speedMult = 0.56;
+      // Guard gains steadily while Penelope is slowed down
+      l2.lead -= 36 * dt;
+    } else if (l2.boostTimer > 0) {
+      l2.boostTimer = Math.max(0, l2.boostTimer - dt);
+      speedMult = 1.28;
+      // Ice cream sugar-rush pulls Penelope ahead of the Zoo Guard!
+      l2.lead = Math.min(l2.maxLead, l2.lead + 42 * dt);
+      const gyBoost = Math.round(viewH * 0.77);
+      if (Math.random() < 0.45) {
+        spawnParticles(l2.px - 16, gyBoost + l2.py - 12, "#5ce1e6", 1, 55);
+      }
+    }
+
+    l2.scrollSpeed = baseSpeed * speedMult;
+    l2.dist += l2.scrollSpeed * dt;
+
+    // Sync HUD hearts directly from Penelope's live lead ahead of the Zoo Guard
+    l2.hearts = l2.lead > 125 ? 3 : (l2.lead > 72 ? 2 : (l2.lead > 26 ? 1 : 0));
+    if (l2.lead <= 26) {
+      l2.guardX = l2.px - 18;
+      updateHud();
+      triggerLevel2GameOver();
+      return;
+    }
+
+    // Clouds drift
+    for (const cl of l2.clouds) {
+      cl.x -= (cl.speed + l2.scrollSpeed * 0.08) * dt;
+      if (cl.x + cl.w < -20) cl.x = viewW + 40 + Math.random() * 80;
+    }
+
+    // Optional horizontal nudge (keyboard or left thumbstick)
+    const { mx } = getMoveVector();
+    const minPx = Math.round(Math.max(130, viewW * 0.22));
+    const maxPx = Math.round(Math.min(viewW - 120, viewW * 0.56));
+    if (Math.abs(mx) > 0.12) {
+      l2.px = Math.max(minPx, Math.min(maxPx, l2.px + mx * 190 * dt));
+    }
+
+    // Vertical jump physics (with coyote time + jump buffer + double jump!)
+    if (l2.py >= -1) {
+      l2.coyoteTimer = 0.11;
+      l2.jumpsLeft = 2;
+    } else if (l2.coyoteTimer > 0) {
+      l2.coyoteTimer = Math.max(0, l2.coyoteTimer - dt);
+    }
+
+    if (l2.jumpBuffer > 0) {
+      executeLevel2JumpIfReady();
+      l2.jumpBuffer = Math.max(0, l2.jumpBuffer - dt);
+    }
+
+    l2.vy += 1420 * dt;
+    l2.py += l2.vy * dt;
+    if (l2.py > 0) {
+      l2.py = 0;
+      l2.vy = 0;
+    }
+
+    l2.walkPhase += dt * (l2.py < -2 ? 5 : 13 * speedMult);
+    if (l2.invuln > 0) l2.invuln = Math.max(0, l2.invuln - dt);
+
+    // Chasing Zoo Guard tracks Penelope's live lead smoothly!
+    const targetGuardX = Math.max(16, l2.px - l2.lead);
+    l2.guardX += (targetGuardX - l2.guardX) * Math.min(1, dt * 6.5);
+    l2.guardPhase += dt * 13;
+
+    if (l2.hearts === 1) {
+      dangerBadge.classList.add("active");
+      const pulse = 0.5 + 0.3 * Math.sin(animTime * 11);
+      dangerVignette.style.opacity = pulse.toFixed(2);
+    } else {
+      dangerBadge.classList.remove("active");
+      dangerVignette.style.opacity = "0";
+    }
+
+    const gy = Math.round(viewH * 0.77);
+    const pCenterX = l2.px;
+    const pCenterY = gy + l2.py - 22;
+
+    // Obstacles (zoo animals, strollers, floating balloons!)
+    for (const ob of l2.obstacles) {
+      if (ob.speed > 0) {
+        // Animals & strollers move gently toward Penelope once nearby
+        const screenX = ob.x - l2.dist + l2.px;
+        if (screenX < viewW + 140 && screenX > -120) {
+          ob.x -= ob.speed * dt;
+        }
+      }
+      ob.phase += dt * 8;
+
+      if (ob.hit) continue;
+      const sx = ob.x - l2.dist + l2.px;
+      if (sx < -80 || sx > viewW + 80) continue;
+
+      let oy = gy - 22;
+      let halfW = 16;
+      let halfH = 16;
+
+      if (ob.kind === "turtle") {
+        oy = gy - 16;
+        halfW = 16;
+        halfH = 13;
+      } else if (ob.kind === "penguin") {
+        oy = gy - 21;
+        halfW = 14;
+        halfH = 17;
+      } else if (ob.kind === "goose") {
+        oy = gy - 22;
+        halfW = 15;
+        halfH = 16;
+      } else if (ob.kind === "lion") {
+        const bounce = Math.abs(Math.sin(ob.phase * 0.7)) * 16;
+        oy = gy - 22 - bounce;
+        halfW = 16;
+        halfH = 16;
+      } else if (ob.kind === "stroller") {
+        oy = gy - 23;
+        halfW = 17;
+        halfH = 18;
+      } else if (ob.kind === "balloon") {
+        const bob = Math.sin(ob.phase * 0.55) * 9;
+        oy = gy - ob.yOff - 24 - bob;
+        halfW = 15;
+        halfH = 16;
+      }
+
+      if (Math.abs(pCenterX - sx) < halfW + 11 && Math.abs(pCenterY - oy) < halfH + 13) {
+        ob.hit = true;
+        const msg =
+          ob.kind === "stroller" ? "WATCH THE STROLLER!" :
+          ob.kind === "balloon" ? "BONKED A BALLOON!" :
+          ob.kind === "lion" ? "ROAR! WATCH OUT!" :
+          ob.kind === "penguin" ? "SLIPPERY PENGUIN!" :
+          ob.kind === "turtle" ? "TRIPPED ON TORTOISE!" : "HONK! WATCH OUT!";
+        damageLevel2Player(msg);
+        if (gameMode !== "l2_playing") return;
+      }
+    }
+
+    // Collectibles: Ice Cream Cones (+150 pts!)
+    for (const ic of l2.collectibles) {
+      if (ic.collected) continue;
+      ic.bob += dt * 5;
+      const sx = ic.x - l2.dist + l2.px;
+      if (sx < -60 || sx > viewW + 60) continue;
+      const iy = gy - ic.yOff - 18 + Math.sin(ic.bob) * 4;
+
+      if (Math.hypot(pCenterX - sx, pCenterY - iy) < 32) {
+        ic.collected = true;
+        l2.cones++;
+        score += 150;
+        // Ice cream cone sugar-rush gets Penelope ahead a little!
+        l2.slowTimer = 0;
+        l2.boostTimer = 0.95;
+        audio.playIceCream();
+        spawnParticles(sx, iy, "#ff7eb6", 12, 130);
+        spawnParticles(sx, iy, "#5ce1e6", 8, 110);
+        spawnPopup(sx, iy - 16, "BOOST! +150", "#5ce1e6");
+      }
+    }
+
+    // Particles & popups
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.y += pp.vy * dt;
+      pp.life -= dt;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    updateHud();
+
+    // Check if Penelope reached the Grand Zoo Gates!
+    if (l2.dist >= l2.courseDist) {
+      triggerLevel2Escape();
+    }
+  }
+
+  function drawRetroSpeechBubble(x, y, lines, borderCol = "#14141e") {
+    ctx.save();
+    ctx.font = "900 15px 'Courier New', Courier, monospace";
+    let maxW = 0;
+    for (const line of lines) {
+      maxW = Math.max(maxW, ctx.measureText(line).width);
+    }
+    const padX = 16;
+    const padY = 12;
+    const lineH = 21;
+    const bw = Math.ceil(maxW + padX * 2);
+    const bh = lines.length * lineH + padY * 2 - 4;
+    const bx = Math.max(14, Math.min(viewW - 14 - bw, Math.round(x - bw / 2)));
+    const by = Math.max(14, Math.round(y - bh));
+
+    // Chunky pixel drop shadow & outline
+    ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+    ctx.fillRect(bx + 4, by + 4, bw, bh);
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Speech pointer tail
+    const tailX = Math.max(bx + 18, Math.min(bx + bw - 18, Math.round(x)));
+    ctx.fillStyle = borderCol;
+    ctx.fillRect(tailX - 7, by + bh, 14, 10);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fillRect(tailX - 4, by + bh - 1, 8, 8);
+
+    ctx.fillStyle = "#1a1426";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    lines.forEach((line, i) => {
+      ctx.fillText(line, bx + bw / 2, by + padY + i * lineH);
+    });
+    ctx.restore();
+  }
+
+  function renderLevel2Cutscene() {
+    const t = l2.cutsceneTime;
+    const gy = Math.round(viewH * 0.74);
+
+    // Sunny sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, "#4ea8e8");
+    sky.addColorStop(0.65, "#8fd6ff");
+    sky.addColorStop(1, "#dff6ff");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Fluffy pixel clouds
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 250 + animTime * 12) % (viewW + 140)) - 70;
+      const cy = 44 + (i % 2) * 34;
+      ctx.fillRect(cx, cy, 68, 18);
+      ctx.fillRect(cx + 12, cy - 10, 40, 12);
+    }
+
+    // Background zoo trees & hedges
+    ctx.fillStyle = "#226b42";
+    for (let tx = 0; tx < viewW + 60; tx += 64) {
+      ctx.beginPath();
+      ctx.arc(tx, gy - 14, 38, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#33945b";
+    ctx.fillRect(0, gy - 14, viewW, 18);
+
+    // Sandy zoo walkway
+    ctx.fillStyle = "#dfc797";
+    ctx.fillRect(0, gy, viewW, viewH - gy);
+    ctx.fillStyle = "#c9ae7b";
+    ctx.fillRect(0, gy, viewW, 6);
+
+    // --- MONKEY ENCLOSURE SET-PIECE ON THE RIGHT ---
+    const encX = Math.round(viewW * 0.58);
+    const encW = Math.round(Math.min(290, viewW * 0.36));
+    const encH = 128;
+    const encTop = gy - encH + 4;
+
+    // Enclosure lush floor & palm tree inside
+    ctx.fillStyle = "#2c7a4b";
+    ctx.fillRect(encX, encTop + 18, encW, encH - 18);
+    // Cute pixel palm trunk + leaves inside enclosure
+    const palmX = encX + Math.round(encW * 0.7);
+    ctx.fillStyle = "#7a4b25";
+    ctx.fillRect(palmX, encTop + 26, 12, encH - 28);
+    ctx.fillStyle = "#3ddc84";
+    ctx.fillRect(palmX - 24, encTop + 18, 60, 12);
+    ctx.fillRect(palmX - 16, encTop + 10, 44, 10);
+    // Wooden climbing perch
+    ctx.fillStyle = "#9c622f";
+    ctx.fillRect(encX + 24, gy - 54, 72, 8);
+    ctx.fillRect(encX + 32, gy - 54, 8, 54);
+    ctx.fillRect(encX + 80, gy - 54, 8, 54);
+
+    // Monkeys already returned inside the enclosure!
+    for (let m = 0; m < l2.cutsceneMonkeysIn; m++) {
+      const mx = encX + 28 + ((m * 46) % Math.max(90, encW - 56));
+      const my = (m % 2 === 0 ? gy - 16 : gy - 56);
+      const hop = Math.abs(Math.sin(t * 7 + m * 1.4)) * 8;
+      const spr = m === 4 ? SPRITES.goldenMonkey[Math.floor(t * 6 + m) % 2] : SPRITES.monkey[Math.floor(t * 6 + m) % 2];
+      ctx.drawImage(spr, Math.round(mx - 18), Math.round(my - 32 - hop), 36, 36);
+    }
+
+    // Wooden fence & iron bars around enclosure
+    ctx.fillStyle = "#5e3717";
+    ctx.fillRect(encX - 4, encTop + 14, encW + 8, 10);
+    ctx.fillRect(encX - 4, gy - 8, encW + 8, 10);
+    ctx.fillStyle = "#8a9ab5";
+    for (let bx = encX + 18; bx < encX + encW; bx += 18) {
+      ctx.fillRect(bx, encTop + 24, 4, encH - 32);
+    }
+    // Enclosure gate (open while monkeys enter, shuts at t >= 3.1s!)
+    const gateClosed = t >= 3.1;
+    ctx.fillStyle = gateClosed ? "#ffd24c" : "#3ddc84";
+    ctx.fillRect(encX - 4, encTop + 24, gateClosed ? 6 : 16, encH - 32);
+
+    // "MONKEY ENCLOSURE" pixel wooden sign
+    const signW = Math.min(200, encW - 10);
+    const signX = encX + Math.round((encW - signW) / 2);
+    ctx.fillStyle = "#5c3b22";
+    ctx.fillRect(signX - 3, encTop - 20, signW + 6, 30);
+    ctx.fillStyle = "#ffd24c";
+    ctx.fillRect(signX, encTop - 17, signW, 24);
+    ctx.fillStyle = "#2b1608";
+    ctx.font = "900 12px 'Courier New', Courier, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("MONKEY ENCLOSURE", signX + signW / 2, encTop - 1);
+
+    // --- PENELOPE RETURNING THE MONKEYS ---
+    const penTargetX = encX - 46;
+    const penX = t < 1.35
+      ? Math.round(-30 + (penTargetX + 30) * (t / 1.35))
+      : penTargetX;
+    const penWalking = t < 1.35;
+    const penFacingLeft = t >= 3.6 && t < 6.8;
+    const pFrame = penWalking ? Math.floor(t * 10) % 2 : 0;
+    const pSpr = penFacingLeft ? SPRITES.penelopeL[pFrame] : SPRITES.penelopeR[pFrame];
+
+    // Remaining monkeys still following Penelope before hopping into enclosure
+    for (let m = l2.cutsceneMonkeysIn; m < 5; m++) {
+      const idx = m - l2.cutsceneMonkeysIn;
+      const mx = penX - 34 - idx * 30;
+      const hop = Math.abs(Math.sin(t * 9 + m)) * 7;
+      const mSpr = m === 4 ? SPRITES.goldenMonkey[Math.floor(t * 7) % 2] : SPRITES.monkeyR[Math.floor(t * 7) % 2];
+      ctx.drawImage(mSpr, Math.round(mx - 18), Math.round(gy - 34 - hop), 36, 36);
+    }
+
+    // Ground shadow & Penelope
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(penX, gy + 2, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(pSpr, Math.round(penX - 24), Math.round(gy - 46), 48, 48);
+
+    // Penelope happy wave caption while returning monkeys
+    if (t >= 1.5 && t < 3.4) {
+      drawRetroSpeechBubble(penX, gy - 56, ["Safe & sound, monkeys!"]);
+    }
+
+    // --- ZOO GUARD ENTERS & SPEECH BUBBLE! ---
+    if (t >= 3.4) {
+      const gProg = Math.min(1, (t - 3.4) / 0.85);
+      const guardTargetX = Math.max(76, Math.round(viewW * 0.22));
+      const gx = Math.round(-40 + (guardTargetX + 40) * gProg);
+      const gFrame = gProg < 1 ? Math.floor(t * 12) % 2 : 0;
+
+      // Second backup guard slightly behind him
+      ctx.drawImage(SPRITES.keeperR[gFrame], Math.round(gx - 56), Math.round(gy - 48), 48, 48);
+
+      // Lead Zoo Guard
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + 2, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(SPRITES.keeperR[gFrame], Math.round(gx - 26), Math.round(gy - 52), 52, 52);
+
+      // Red alert "!" over Penelope & Guard
+      if (t >= 3.55 && t < 4.4) {
+        ctx.fillStyle = "#ff4757";
+        ctx.font = "900 24px 'Courier New', Courier, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("!", penX, gy - 54);
+      }
+
+      // Exact requested speech bubble!
+      if (t >= 3.65 && t < 7.2) {
+        drawRetroSpeechBubble(
+          gx + 28,
+          gy - 64,
+          ["Hey - it's Penelope", "Snuffkins - get her!"],
+          "#c92a3e"
+        );
+      }
+    }
+
+    // Particles & floating hearts
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = "900 16px 'Courier New', Courier, monospace";
+    ctx.textAlign = "center";
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
+    }
+    ctx.globalAlpha = 1;
+
+    // --- TEXT SCROLL BANNER: "You must now escape from the zoo and find Clara!" ---
+    if (t >= 6.8) {
+      const st = t - 6.8;
+      const boxW = Math.min(viewW - 36, 760);
+      const boxH = 92;
+      const boxX = Math.round((viewW - boxW) / 2);
+      const boxY = Math.round(Math.max(24, viewH * 0.14));
+
+      // Ornate 8-bit scroll banner frame
+      ctx.fillStyle = "rgba(9, 12, 22, 0.92)";
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeStyle = "#ffd24c";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.strokeStyle = "#5ce1e6";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX + 6, boxY + 6, boxW - 12, boxH - 12);
+
+      // Clipped scrolling text inside banner!
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boxX + 10, boxY + 10, boxW - 20, boxH - 20);
+      ctx.clip();
+
+      const msg = "You must now escape from the zoo and find Clara!";
+      const fontSize = Math.max(14, Math.min(22, Math.floor((boxW - 44) / 29)));
+      ctx.font = `900 ${fontSize}px 'Courier New', Courier, monospace`;
+      const tw = ctx.measureText(msg).width;
+
+      // Smoothly scroll in from the right edge of the banner and settle cleanly centered!
+      const scrollP = Math.min(1, st / 2.2);
+      const eased = 1 - Math.pow(1 - scrollP, 2);
+      const startX = boxX + boxW + tw / 2;
+      const endX = boxX + boxW / 2;
+      const textX = Math.round(startX + (endX - startX) * eased);
+      const textY = boxY + Math.round(boxH * 0.44);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#5b2c06";
+      ctx.fillText(msg, textX + 2, textY + 2);
+      ctx.fillStyle = "#ffd24c";
+      ctx.fillText(msg, textX, textY);
+
+      if (st > 1.8) {
+        ctx.font = "700 12px 'Courier New', Courier, monospace";
+        ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? "#5ce1e6" : "#fff6dc";
+        ctx.fillText("TAP OR PRESS ANY KEY TO START RUNNING!", boxX + boxW / 2, boxY + boxH - 20);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawZooGates(gx, gy) {
+    const gateW = 148;
+    const gateH = 178;
+    const topY = gy - gateH;
+
+    // Ornate stone pillars
+    ctx.fillStyle = "#6b778c";
+    ctx.fillRect(gx - 22, topY + 26, 26, gateH - 22);
+    ctx.fillRect(gx + gateW - 4, topY + 26, 26, gateH - 22);
+    ctx.fillStyle = "#9aa8bf";
+    ctx.fillRect(gx - 18, topY + 30, 10, gateH - 30);
+    ctx.fillRect(gx + gateW, topY + 30, 10, gateH - 30);
+
+    // Pillar caps & golden finials
+    ctx.fillStyle = "#ffd24c";
+    ctx.fillRect(gx - 26, topY + 20, 34, 10);
+    ctx.fillRect(gx + gateW - 8, topY + 20, 34, 10);
+    ctx.fillRect(gx - 14, topY + 8, 10, 12);
+    ctx.fillRect(gx + gateW + 4, topY + 8, 10, 12);
+
+    // Grand Zoo Archway Banner
+    ctx.fillStyle = "#192647";
+    ctx.fillRect(gx - 16, topY - 12, gateW + 32, 36);
+    ctx.strokeStyle = "#ffd24c";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(gx - 16, topY - 12, gateW + 32, 36);
+
+    ctx.fillStyle = Math.floor(animTime * 6) % 2 === 0 ? "#ffd24c" : "#fff6dc";
+    ctx.font = "900 18px 'Courier New', Courier, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("ZOO GATES", gx + gateW / 2, topY + 12);
+
+    // Open iron gate wings swung cheerfully outward
+    ctx.fillStyle = "#2b374f";
+    ctx.fillRect(gx + 4, topY + 42, 16, gateH - 42);
+    ctx.fillRect(gx + gateW - 20, topY + 42, 16, gateH - 42);
+    ctx.fillStyle = "#3ddc84";
+    ctx.fillRect(gx + 22, gy - 12, gateW - 44, 12);
+
+    // Festive pennants fluttering at top
+    const wave = Math.sin(animTime * 8) * 3;
+    ctx.fillStyle = "#ff4757";
+    ctx.fillRect(gx - 14, topY - 26, 22, 10 + wave * 0.3);
+    ctx.fillStyle = "#5ce1e6";
+    ctx.fillRect(gx + gateW - 8, topY - 26, 22, 10 - wave * 0.3);
+  }
+
+  function renderLevel2() {
+    const gy = Math.round(viewH * 0.77);
+
+    ctx.save();
+    if (shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * 2 * shakeMag;
+      const sy = (Math.random() - 0.5) * 2 * shakeMag;
+      ctx.translate(Math.round(sx), Math.round(sy));
+    }
+
+    // 1. Bright sunny zoo sky
+    const sky = ctx.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, "#3b9be8");
+    sky.addColorStop(0.68, "#8fd8ff");
+    sky.addColorStop(1, "#e5f8ff");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Pixel sun
+    ctx.fillStyle = "#ffe252";
+    ctx.fillRect(viewW - 96, 26, 46, 46);
+    ctx.fillStyle = "#fff6dc";
+    ctx.fillRect(viewW - 86, 36, 26, 26);
+
+    // Parallax Clouds
+    ctx.fillStyle = "#ffffff";
+    for (const cl of l2.clouds) {
+      const cx = Math.round(cl.x);
+      ctx.fillRect(cx, cl.y, cl.w, 16);
+      ctx.fillRect(cx + 10, cl.y - 9, cl.w - 20, 10);
+    }
+
+    // 2. Midground Parallax Zoo Exhibits & Trees
+    const bgOffset = (l2.dist * 0.35) % 360;
+    for (let rx = -bgOffset - 360; rx < viewW + 360; rx += 360) {
+      // Zoo exhibit pavilion silhouette
+      ctx.fillStyle = "#2b6b4d";
+      ctx.fillRect(rx + 20, gy - 82, 110, 82);
+      ctx.fillStyle = "#d95b5b";
+      ctx.fillRect(rx + 12, gy - 96, 126, 16);
+      // Striped zoo awning
+      ctx.fillStyle = "#fff6dc";
+      for (let ax = rx + 18; ax < rx + 132; ax += 22) {
+        ctx.fillRect(ax, gy - 94, 10, 12);
+      }
+      // Cute distant giraffe neck peeking over hedge!
+      ctx.fillStyle = "#f2c14e";
+      ctx.fillRect(rx + 210, gy - 104, 10, 62);
+      ctx.fillRect(rx + 206, gy - 112, 18, 12);
+      ctx.fillStyle = "#7a4b25";
+      ctx.fillRect(rx + 212, gy - 90, 5, 5);
+      ctx.fillRect(rx + 214, gy - 76, 5, 5);
+
+      // Zoo fence posts
+      ctx.fillStyle = "#6c4828";
+      for (let fx = rx; fx < rx + 360; fx += 30) {
+        ctx.fillRect(fx, gy - 34, 5, 34);
+      }
+      ctx.fillRect(rx, gy - 28, 360, 4);
+    }
+
+    // Lush foreground zoo hedges
+    const hedgeOffset = (l2.dist * 0.65) % 64;
+    ctx.fillStyle = "#1f6e40";
+    for (let hx = -hedgeOffset - 64; hx < viewW + 64; hx += 64) {
+      ctx.beginPath();
+      ctx.arc(hx + 32, gy - 10, 34, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#359e5c";
+    ctx.fillRect(0, gy - 12, viewW, 14);
+
+    // 3. Scrolling Sandy Zoo Walkway
+    ctx.fillStyle = "#dfc696";
+    ctx.fillRect(0, gy, viewW, viewH - gy);
+    ctx.fillStyle = "#c4a772";
+    ctx.fillRect(0, gy, viewW, 6);
+    const tileOffset = l2.dist % 56;
+    for (let tx = -tileOffset; tx < viewW + 56; tx += 56) {
+      ctx.fillStyle = "#ccb07c";
+      ctx.fillRect(Math.round(tx), gy + 16, 22, 5);
+      ctx.fillRect(Math.round(tx + 28), gy + 36, 18, 5);
+    }
+
+    // 4. Grand Zoo Exit Gates (at end of course!)
+    const gateScreenX = Math.round(l2.courseDist - l2.dist + l2.px + 20);
+    if (gateScreenX < viewW + 220) {
+      drawZooGates(gateScreenX, gy);
+    }
+
+    // 5. Ice Cream Cone Collectibles
+    for (const ic of l2.collectibles) {
+      if (ic.collected) continue;
+      const sx = Math.round(ic.x - l2.dist + l2.px);
+      if (sx < -48 || sx > viewW + 48) continue;
+      const iy = Math.round(gy - ic.yOff - 18 + Math.sin(ic.bob) * 4);
+
+      // Soft sparkle glow behind ice cream
+      if (Math.floor(animTime * 6 + ic.x) % 2 === 0) {
+        ctx.fillStyle = "rgba(255, 242, 130, 0.45)";
+        ctx.fillRect(sx - 18, iy - 18, 36, 36);
+      }
+      ctx.drawImage(SPRITES.iceCream, sx - 18, iy - 18, 36, 36);
+    }
+
+    // 6. Zoo Animals, Strollers & Floating Balloons!
+    for (const ob of l2.obstacles) {
+      const sx = Math.round(ob.x - l2.dist + l2.px);
+      if (sx < -70 || sx > viewW + 70) continue;
+
+      const frame = Math.floor(ob.phase) % 2;
+      if (ob.kind === "balloon") {
+        const bob = Math.sin(ob.phase * 0.55) * 9;
+        const by = Math.round(gy - ob.yOff - 48 - bob);
+        // Trailing string down toward ground
+        ctx.strokeStyle = "#fffaf0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, by + 44);
+        ctx.lineTo(sx + Math.sin(ob.phase) * 4, by + 68);
+        ctx.stroke();
+        ctx.drawImage(SPRITES.balloon, sx - 24, by, 48, 48);
+      } else {
+        let spr;
+        let size = 48;
+        let yLift = 0;
+        if (ob.kind === "turtle") {
+          spr = SPRITES.turtleL[frame];
+          size = 46;
+        } else if (ob.kind === "penguin") {
+          spr = SPRITES.penguinL[frame];
+          size = 46;
+        } else if (ob.kind === "goose") {
+          spr = SPRITES.gooseL[frame];
+          size = 46;
+        } else if (ob.kind === "lion") {
+          spr = SPRITES.lionL[frame];
+          size = 50;
+          yLift = Math.round(Math.abs(Math.sin(ob.phase * 0.7)) * 16);
+        } else {
+          spr = SPRITES.strollerL[frame];
+          size = 52;
+        }
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(sx, gy + 2, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (ob.hit) ctx.globalAlpha = 0.45;
+        ctx.drawImage(spr, sx - Math.round(size / 2), gy - size + 4 - yLift, size, size);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 7. Chasing Zoo Guard (left side)
+    {
+      const gx = Math.round(gameMode === "l2_escape" ? l2.escapeGuardX : l2.guardX);
+      const gFrame = gameMode === "l2_escape" ? 0 : Math.floor(l2.guardPhase) % 2;
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + 2, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(SPRITES.keeperR[gFrame], gx - 26, gy - 50, 52, 52);
+
+      if (gameMode === "l2_escape") {
+        drawRetroSpeechBubble(gx + 16, gy - 62, ["DRAT! SHE ESCAPED!"], "#c92a3e");
+      }
+    }
+
+    // 8. Penelope Snuffkins!
+    {
+      const px = Math.round(gameMode === "l2_escape" ? l2.escapePenelopeX : l2.px);
+      const py = gameMode === "l2_escape" ? 0 : l2.py;
+      const blink = l2.invuln > 0 && Math.floor(animTime * 16) % 2 === 0;
+      if (!blink) {
+        const shadowScale = Math.max(0.4, 1 + py / 220);
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(px, gy + 2, 16 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pFrame = Math.floor(l2.walkPhase) % 2;
+        ctx.drawImage(SPRITES.penelopeR[pFrame], px - 24, Math.round(gy - 46 + py), 48, 48);
+
+        if (gameMode === "l2_escape") {
+          drawRetroSpeechBubble(px, gy - 58, ["OFF TO FIND CLARA!"], "#1d7a46");
+        }
+      }
+    }
+
+    // 9. Particles & floating popups
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = "900 15px 'Courier New', Courier, monospace";
+    ctx.textAlign = "center";
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+      ctx.fillStyle = "#090c14";
+      ctx.fillText(pp.text, Math.round(pp.x) + 2, Math.round(pp.y) + 2);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
+    }
+    ctx.globalAlpha = 1;
+
+    // 10. Top Progress Bar showing distance to Zoo Gates!
+    if (gameMode === "l2_playing") {
+      const barW = Math.min(260, viewW - 40);
+      const barX = Math.round((viewW - barW) / 2);
+      const barY = 12;
+      const pct = Math.min(1, l2.dist / l2.courseDist);
+
+      ctx.fillStyle = "rgba(12, 16, 30, 0.8)";
+      ctx.fillRect(barX - 4, barY - 4, barW + 8, 18);
+      ctx.strokeStyle = "#ffd24c";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(barX - 4, barY - 4, barW + 8, 18);
+      ctx.fillStyle = "#2b3861";
+      ctx.fillRect(barX, barY, barW, 10);
+      ctx.fillStyle = "#3ddc84";
+      ctx.fillRect(barX, barY, Math.round(barW * pct), 10);
+      // Tiny cyan Penelope progress marker
+      ctx.fillStyle = "#5ce1e6";
+      ctx.fillRect(barX + Math.round(barW * pct) - 3, barY - 2, 6, 14);
+    }
+
+    ctx.restore();
+
+    // Confetti during Zoo Gate Escape & Victory!
+    if (gameMode === "l2_escape" || gameMode === "victory") {
+      for (const c of confetti) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+        ctx.restore();
+      }
+    }
   }
 
   // =========================================================================
@@ -1726,11 +4100,37 @@
   // Keyboard fallback
   const keys = new Set();
   window.addEventListener("keydown", (e) => {
+    if (gameMode === "splash") {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
+      e.preventDefault();
+      if (splashState.ready) {
+        advanceFromSplash();
+      } else {
+        unlockSplashAudioFromGesture();
+      }
+      return;
+    }
+    if (gameMode === "l2_cutscene") {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      audio.unlock();
+      if (l2.cutsceneTime >= 7.6) {
+        startLevel2Gameplay(false);
+      }
+      return;
+    }
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
+    const wasDown = keys.has(e.code);
     keys.add(e.code);
-    if (e.code === "Space" || e.code === "KeyJ" || e.code === "KeyZ") {
+    if (gameMode === "l2_playing") {
+      if (!wasDown && (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW" || e.code === "KeyJ" || e.code === "KeyZ")) {
+        audio.unlock();
+        triggerLevel2Jump();
+      }
+    } else if (e.code === "Space" || e.code === "KeyJ" || e.code === "KeyZ") {
       audio.unlock();
       input.firing = true;
     }
@@ -1739,7 +4139,7 @@
       if (gameMode === "playing") triggerPeelDash();
     }
     if (e.code === "KeyP" || e.code === "Escape") {
-      if (gameMode === "playing") setPaused(true);
+      if (gameMode === "playing" || gameMode === "l2_playing") setPaused(true);
       else if (gameMode === "paused") setPaused(false);
     }
     if (e.code === "KeyM") {
@@ -1751,6 +4151,9 @@
     keys.delete(e.code);
     if (e.code === "Space" || e.code === "KeyJ" || e.code === "KeyZ") {
       input.firing = false;
+    }
+    if (gameMode === "l2_playing" && (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW" || e.code === "KeyJ" || e.code === "KeyZ")) {
+      releaseLevel2Jump();
     }
   });
 
@@ -1817,7 +4220,7 @@
   stickZone.addEventListener("pointerup", releaseStick);
   stickZone.addEventListener("pointercancel", releaseStick);
 
-  // Action Button: FIRE (supports hold-to-rapid-fire simultaneously with thumbstick)
+  // Action Button: FIRE in Level 1 / JUMP in Level 2
   let firePointerId = null;
   btnFire.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -1825,7 +4228,11 @@
     firePointerId = e.pointerId;
     btnFire.setPointerCapture(e.pointerId);
     btnFire.classList.add("pressed");
-    input.firing = true;
+    if (gameMode === "l2_playing") {
+      triggerLevel2Jump();
+    } else {
+      input.firing = true;
+    }
   });
 
   function releaseFire(e) {
@@ -1833,6 +4240,9 @@
     firePointerId = null;
     btnFire.classList.remove("pressed");
     input.firing = false;
+    if (gameMode === "l2_playing") {
+      releaseLevel2Jump();
+    }
   }
   btnFire.addEventListener("pointerup", releaseFire);
   btnFire.addEventListener("pointercancel", releaseFire);
@@ -1847,9 +4257,22 @@
   btnPeel.addEventListener("pointerup", () => btnPeel.classList.remove("pressed"));
   btnPeel.addEventListener("pointercancel", () => btnPeel.classList.remove("pressed"));
 
-  // Prevent iOS Safari accidental double-tap zoom / scroll on canvas
+  // Prevent iOS Safari accidental double-tap zoom / scroll on canvas & allow iPad tap-to-jump in Level 2!
   canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
   canvas.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  canvas.addEventListener("pointerdown", (e) => {
+    audio.unlock();
+    if (gameMode === "l2_cutscene" && l2.cutsceneTime >= 7.6) {
+      e.preventDefault();
+      startLevel2Gameplay(false);
+    } else if (gameMode === "l2_playing") {
+      e.preventDefault();
+      triggerLevel2Jump();
+    }
+  });
+  canvas.addEventListener("pointerup", () => {
+    if (gameMode === "l2_playing") releaseLevel2Jump();
+  });
 
   // =========================================================================
   // 6. COLLISION, PATHFINDING & GAMEPLAY HELPERS
@@ -2071,6 +4494,21 @@
   function update(dt) {
     animTime += dt;
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    if (gameMode === "splash") {
+      updateSplash(dt);
+      return;
+    }
+
+    if (gameMode === "l2_cutscene") {
+      updateLevel2Cutscene(dt);
+      return;
+    }
+
+    if (gameMode === "l2_playing" || gameMode === "l2_escape") {
+      updateLevel2(dt);
+      return;
+    }
 
     if (gameMode === "victory") {
       // Animate celebration confetti
@@ -2569,6 +5007,9 @@
 
     const mins = Math.floor(elapsedLevelTime / 60);
     const secs = String(Math.floor(elapsedLevelTime % 60)).padStart(2, "0");
+    document.getElementById("vic-eyebrow").textContent = "LEVEL 1 COMPLETE!";
+    document.getElementById("vic-title").textContent = "MONKEYS FREED!";
+    document.getElementById("vic-stat1-label").textContent = "Monkeys Rescued";
     document.getElementById("vic-monkeys").textContent = `${rescuedCount} / ${totalMonkeys}`;
     document.getElementById("vic-time").textContent = `${mins}:${secs}`;
     document.getElementById("vic-score").textContent = String(score).padStart(4, "0");
@@ -2577,6 +5018,13 @@
       rescuedCount >= totalMonkeys
         ? "PERFECT RESCUE! Penelope Snuffkins freed EVERY SINGLE MONKEY from the Primate Pavilion!"
         : `Penelope Snuffkins escaped the Primate Pavilion with ${rescuedCount} happy monkeys!`;
+    document.getElementById("vic-next-note").textContent =
+      "Next up: Level 2 — Escape from the Zoo!";
+    document.getElementById("btn-next-level").style.display = "inline-block";
+    const btnAgain = document.getElementById("btn-play-again-win");
+    btnAgain.className = "secondary-btn";
+    btnAgain.textContent = "REPLAY LEVEL 1";
+    document.getElementById("btn-back-l1-win").style.display = "none";
 
     screenVictory.classList.remove("hidden");
   }
@@ -2590,8 +5038,15 @@
 
     audio.setTrack("gameover", true);
 
+    document.getElementById("go-eyebrow").textContent = "CLANG! LOCKED IN THE ZOO JAIL!";
+    document.getElementById("go-title").innerHTML = "CAUGHT BY THE<br>JAILKEEPER!";
+    document.getElementById("go-msg").textContent =
+      "Chief Barnaby nabbed Penelope Snuffkins with his net! Blast him with peanuts or drop a banana peel next time.";
+    document.getElementById("go-stat1-label").textContent = "Monkeys Rescued";
     document.getElementById("go-monkeys").textContent = `${rescuedCount} / ${totalMonkeys}`;
     document.getElementById("go-score").textContent = String(score).padStart(4, "0");
+    document.getElementById("btn-retry").textContent = "TRY AGAIN";
+    document.getElementById("btn-go-l1").style.display = "none";
     screenGameOver.classList.remove("hidden");
   }
 
@@ -2966,8 +5421,16 @@
   // =========================================================================
   function startNewGame() {
     audio.unlock();
+    keys.clear();
+    input.moveX = 0;
+    input.moveY = 0;
+    input.firing = false;
+    currentLevel = 1;
+    dangerBadge.textContent = "! JAILKEEPER NEAR !";
+    exitBadge.textContent = "EXIT OPEN! HEAD NORTH ▲";
     initLevel1();
     gameMode = "playing";
+    syncTouchControlsForMode();
     screenTitle.classList.add("hidden");
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
@@ -2976,11 +5439,19 @@
   }
 
   function setPaused(paused) {
-    if (paused && gameMode === "playing") {
+    if (paused && (gameMode === "playing" || gameMode === "l2_playing")) {
       gameMode = "paused";
+      document.getElementById("pause-eyebrow").textContent =
+        currentLevel === 2 ? "LEVEL 2: ESCAPE FROM THE ZOO" : "LEVEL 1: PRIMATE PAVILION";
+      document.getElementById("pause-subtitle").textContent =
+        currentLevel === 2
+          ? "Jump over zoo animals, strollers & balloons — grab ice cream cones for extra points!"
+          : "Take a breather! The monkeys are waiting.";
+      document.getElementById("btn-switch-level").textContent =
+        currentLevel === 2 ? "PLAY LEVEL 1" : "GO TO LEVEL 2";
       screenPause.classList.remove("hidden");
     } else if (!paused && gameMode === "paused") {
-      gameMode = "playing";
+      gameMode = currentLevel === 2 ? "l2_playing" : "playing";
       screenPause.classList.add("hidden");
     }
   }
@@ -2994,13 +5465,29 @@
 
   document.getElementById("btn-start").addEventListener("click", startNewGame);
   document.getElementById("btn-resume").addEventListener("click", () => setPaused(false));
-  document.getElementById("btn-restart-pause").addEventListener("click", startNewGame);
-  document.getElementById("btn-play-again-win").addEventListener("click", startNewGame);
-  document.getElementById("btn-retry").addEventListener("click", startNewGame);
+  document.getElementById("btn-restart-pause").addEventListener("click", () => {
+    if (currentLevel === 2) startLevel2Gameplay(false);
+    else startNewGame();
+  });
+  document.getElementById("btn-switch-level").addEventListener("click", () => {
+    if (currentLevel === 2) startNewGame();
+    else startLevel2Cutscene();
+  });
+  document.getElementById("btn-next-level").addEventListener("click", startLevel2Cutscene);
+  document.getElementById("btn-play-again-win").addEventListener("click", () => {
+    if (currentLevel === 2) startLevel2Cutscene();
+    else startNewGame();
+  });
+  document.getElementById("btn-back-l1-win").addEventListener("click", startNewGame);
+  document.getElementById("btn-retry").addEventListener("click", () => {
+    if (currentLevel === 2) startLevel2Gameplay(false);
+    else startNewGame();
+  });
+  document.getElementById("btn-go-l1").addEventListener("click", startNewGame);
 
   btnSound.addEventListener("click", toggleSound);
   btnPause.addEventListener("click", () => {
-    if (gameMode === "playing") setPaused(true);
+    if (gameMode === "playing" || gameMode === "l2_playing") setPaused(true);
     else if (gameMode === "paused") setPaused(false);
   });
   btnCrt.addEventListener("click", () => {
@@ -3008,6 +5495,20 @@
     btnCrt.textContent = on ? "CRT: ON" : "CRT: OFF";
     btnCrt.classList.toggle("on", on);
   });
+
+  // Splash screen tap/click handler (works seamlessly on iPad Safari & desktop)
+  function handleSplashTap(e) {
+    if (gameMode !== "splash") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (splashState.ready) {
+      advanceFromSplash();
+    } else {
+      unlockSplashAudioFromGesture();
+    }
+  }
+  screenSplash.addEventListener("pointerdown", handleSplashTap);
+  screenSplash.addEventListener("touchstart", handleSplashTap, { passive: false });
 
   // Unlock title music if user taps title card before pressing Start
   screenTitle.addEventListener("pointerdown", () => {
@@ -3025,7 +5526,18 @@
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     update(dt);
-    render();
+    if (gameMode === "splash" || !screenSplash.classList.contains("hidden")) {
+      renderSplash();
+    }
+    if (gameMode !== "splash") {
+      if (gameMode === "l2_cutscene") {
+        renderLevel2Cutscene();
+      } else if (currentLevel === 2) {
+        renderLevel2();
+      } else {
+        render();
+      }
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
