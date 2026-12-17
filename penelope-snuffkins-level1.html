@@ -1,0 +1,3035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Penelope Snuffkins">
+<title>Penelope Snuffkins: Monkey Escape! — Level 1</title>
+<style>
+  :root {
+    --bg: #0f121d;
+    --panel: #191f33;
+    --border: #4a5a8c;
+    --gold: #ffd24c;
+    --red: #ff4757;
+    --green: #3ddc84;
+    --cyan: #5ce1e6;
+    --cream: #fff6dc;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: "Courier New", Courier, monospace;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #0d101a;
+  }
+
+  /* Compact 8-bit HUD Bar */
+  #hud {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(6px + var(--safe-top)) calc(12px + var(--safe-right)) 6px calc(12px + var(--safe-left));
+    background: #14192b;
+    border-bottom: 3px solid #35416b;
+    box-shadow: 0 3px 0 #090c14;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0d111f;
+    border: 2px solid #3c4a78;
+    padding: 4px 9px;
+    font-size: clamp(12px, 1.8vw, 15px);
+    line-height: 1;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.06);
+  }
+
+  .hud-pill.monkeys { border-color: #d9a036; color: var(--gold); }
+  .hud-pill.hearts { border-color: #c93b4b; color: #ff6b7a; }
+  .hud-pill.score { border-color: #4b8bbe; color: var(--cyan); }
+
+  #danger-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: #5a121b;
+    border: 2px solid #ff4757;
+    color: #ffd6d9;
+    padding: 4px 10px;
+    font-size: clamp(11px, 1.6vw, 14px);
+    animation: pulseDanger 0.45s steps(2, end) infinite;
+  }
+
+  #danger-badge.active { display: inline-flex; }
+
+  #exit-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: #124a2b;
+    border: 2px solid var(--green);
+    color: #d7ffea;
+    padding: 4px 10px;
+    font-size: clamp(11px, 1.6vw, 14px);
+    animation: pulseExit 0.6s steps(2, end) infinite;
+  }
+
+  #exit-badge.active { display: inline-flex; }
+
+  @keyframes pulseDanger {
+    0% { background: #6b111c; transform: scale(1); }
+    100% { background: #a81c2c; transform: scale(1.03); }
+  }
+
+  @keyframes pulseExit {
+    0% { background: #145a32; }
+    100% { background: #228b4e; }
+  }
+
+  .hud-btn {
+    background: #232d4d;
+    color: var(--cream);
+    border: 2px solid #596ca8;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: clamp(11px, 1.6vw, 13px);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #090c14;
+    touch-action: manipulation;
+  }
+
+  .hud-btn:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .hud-btn.on {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Main Game Stage */
+  #stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #111521;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    touch-action: none;
+  }
+
+  /* Optional CRT Scanline Overlay */
+  #crt-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    display: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 2px,
+        rgba(255, 255, 255, 0.02) 2px,
+        rgba(255, 255, 255, 0.02) 4px
+      ),
+      radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.42) 100%);
+  }
+
+  #crt-overlay.enabled {
+    display: block;
+  }
+
+  /* Danger Red Vignette when Jailkeeper is close */
+  #danger-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    opacity: 0;
+    transition: opacity 0.2s linear;
+    box-shadow: inset 0 0 70px 18px rgba(220, 28, 52, 0.72);
+  }
+
+  /* Touch Controls Layer (Virtual Thumbstick + Action Buttons) */
+  #touch-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  #stick-zone {
+    position: absolute;
+    left: calc(14px + var(--safe-left));
+    bottom: calc(16px + var(--safe-bottom));
+    width: min(44vw, 240px);
+    height: min(44vh, 240px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  #stick-base {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: rgba(16, 22, 40, 0.52);
+    border: 4px solid rgba(130, 158, 232, 0.68);
+    box-shadow:
+      0 0 0 3px rgba(9, 12, 20, 0.65),
+      inset 0 0 18px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+
+  #stick-base::before,
+  #stick-base::after {
+    content: "";
+    position: absolute;
+    background: rgba(165, 190, 255, 0.22);
+  }
+  #stick-base::before {
+    left: 50%;
+    top: 14px;
+    bottom: 14px;
+    width: 4px;
+    transform: translateX(-50%);
+  }
+  #stick-base::after {
+    top: 50%;
+    left: 14px;
+    right: 14px;
+    height: 4px;
+    transform: translateY(-50%);
+  }
+
+  #stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 58px;
+    height: 58px;
+    margin-left: -29px;
+    margin-top: -29px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #86f3f8, #3ba7c9 65%, #236182 100%);
+    border: 4px solid #e6fbff;
+    box-shadow: 0 4px 0 rgba(9, 12, 20, 0.85);
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  #stick-base.active {
+    border-color: var(--cyan);
+    background: rgba(20, 32, 56, 0.66);
+  }
+
+  #action-zone {
+    position: absolute;
+    right: calc(20px + var(--safe-right));
+    bottom: calc(22px + var(--safe-bottom));
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    pointer-events: none;
+  }
+
+  .action-btn {
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+    border: 4px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 6px 0 rgba(8, 10, 18, 0.85),
+      inset 0 4px 0 rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: transform 0.05s;
+  }
+
+  .action-btn.pressed {
+    transform: translateY(4px) scale(0.95);
+    box-shadow: 0 2px 0 rgba(8, 10, 18, 0.85);
+  }
+
+  #btn-peel {
+    width: 82px;
+    height: 82px;
+    margin-bottom: 8px;
+    background: radial-gradient(circle at 35% 30%, #ffe678, #e69d1e 72%, #a6670c 100%);
+    font-size: 13px;
+    line-height: 1.1;
+  }
+
+  #btn-peel.cooling {
+    filter: grayscale(0.45) brightness(0.75);
+  }
+
+  #btn-fire {
+    width: 102px;
+    height: 102px;
+    background: radial-gradient(circle at 35% 30%, #ff7a85, #e02d40 70%, #991625 100%);
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  .btn-sub {
+    font-size: 10px;
+    opacity: 0.92;
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Retro Modals (Title / Pause / Victory / Caught) */
+  .overlay-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(9, 12, 22, 0.82);
+    backdrop-filter: blur(2px);
+  }
+
+  .overlay-screen.hidden {
+    display: none;
+  }
+
+  .retro-card {
+    width: min(560px, 94vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #161c30;
+    border: 4px solid var(--gold);
+    box-shadow:
+      0 0 0 4px #090c14,
+      0 10px 0 rgba(0, 0, 0, 0.65);
+    padding: 20px 22px;
+    text-align: center;
+  }
+
+  .retro-card.danger {
+    border-color: var(--red);
+  }
+
+  .retro-card.victory {
+    border-color: var(--green);
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  h1.pixel-title {
+    margin: 4px 0 8px;
+    font-size: clamp(22px, 4.4vw, 34px);
+    color: var(--gold);
+    text-shadow: 3px 3px 0 #5b2c06, -1px -1px 0 #000;
+    letter-spacing: 1px;
+    line-height: 1.15;
+  }
+
+  .subtitle {
+    margin: 0 0 14px;
+    font-size: clamp(13px, 2vw, 15px);
+    color: #d6e2ff;
+    line-height: 1.45;
+  }
+
+  .cast-strip {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 12px 0 14px;
+  }
+
+  .cast-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    background: #0e1322;
+    border: 2px solid #354472;
+    padding: 8px 10px;
+    min-width: 96px;
+    font-size: 11px;
+    color: #dbe5ff;
+  }
+
+  .cast-item canvas {
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+  }
+
+  .how-to {
+    text-align: left;
+    background: #0e1322;
+    border: 2px solid #33406b;
+    padding: 10px 14px;
+    margin: 10px 0 16px;
+    font-size: clamp(12px, 1.7vw, 13px);
+    line-height: 1.5;
+    color: #d5e0ff;
+  }
+
+  .how-to b { color: var(--gold); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+
+  .stat-box {
+    background: #0e1322;
+    border: 2px solid #384775;
+    padding: 8px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: #93a7d8;
+    text-transform: uppercase;
+  }
+
+  .stat-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-top: 3px;
+  }
+
+  .primary-btn {
+    display: inline-block;
+    background: #2ebd68;
+    color: #091c11;
+    border: 4px solid #b5ffcf;
+    padding: 12px 28px;
+    font-family: inherit;
+    font-size: clamp(16px, 2.6vw, 20px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #145730;
+    touch-action: manipulation;
+  }
+
+  .primary-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #145730;
+  }
+
+  .secondary-btn {
+    display: inline-block;
+    margin-left: 10px;
+    background: #2b3861;
+    color: var(--cream);
+    border: 3px solid #6c82c4;
+    padding: 11px 18px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #101629;
+  }
+
+  @media (max-width: 640px) {
+    #stick-base { width: 114px; height: 114px; left: 10px; bottom: 14px; }
+    #stick-knob { width: 50px; height: 50px; margin-left: -25px; margin-top: -25px; }
+    #btn-fire { width: 88px; height: 88px; font-size: 14px; }
+    #btn-peel { width: 72px; height: 72px; font-size: 11px; }
+    #action-zone { gap: 12px; right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Retro HUD -->
+  <header id="hud">
+    <div class="hud-group">
+      <div class="hud-pill monkeys" id="hud-monkeys">MONKEYS: 0/5</div>
+      <div class="hud-pill hearts" id="hud-hearts">♥♥♥</div>
+      <div class="hud-pill score" id="hud-score">SCORE: 0000</div>
+      <div id="danger-badge">! JAILKEEPER NEAR !</div>
+      <div id="exit-badge">EXIT OPEN! HEAD NORTH ▲</div>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn on" id="btn-sound" type="button" aria-label="Toggle Sound">SFX: ON</button>
+      <button class="hud-btn" id="btn-crt" type="button" aria-label="Toggle CRT Filter">CRT: OFF</button>
+      <button class="hud-btn" id="btn-pause" type="button" aria-label="Pause Game">PAUSE</button>
+    </div>
+  </header>
+
+  <!-- Main Canvas Stage -->
+  <main id="stage">
+    <canvas id="gameCanvas"></canvas>
+    <div id="danger-vignette"></div>
+    <div id="crt-overlay"></div>
+
+    <!-- iPad Virtual Thumbstick + Action Buttons -->
+    <div id="touch-layer">
+      <div id="stick-zone">
+        <div id="stick-base">
+          <div id="stick-knob"></div>
+        </div>
+      </div>
+      <div id="action-zone">
+        <button id="btn-peel" class="action-btn" type="button">
+          <span>PEEL</span>
+          <span class="btn-sub" id="peel-sub">READY</span>
+        </button>
+        <button id="btn-fire" class="action-btn" type="button">
+          <span>FIRE</span>
+          <span class="btn-sub">POPPER</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <section id="screen-title" class="overlay-screen">
+      <div class="retro-card">
+        <div class="eyebrow">8-BIT ZOO CAPER • LEVEL 1 DEMO</div>
+        <h1 class="pixel-title">PENELOPE SNUFFKINS<br>MONKEY ESCAPE!</h1>
+        <p class="subtitle">
+          Rescue at least <b>5 Monkeys</b> from the Primate Pavilion and dash out the North Gate before
+          <b>Chief Barnaby the Jailkeeper</b> locks you up!
+        </p>
+
+        <div class="cast-strip">
+          <div class="cast-item">
+            <canvas id="preview-penelope" width="16" height="16"></canvas>
+            <span>Penelope Snuffkins</span>
+          </div>
+          <div class="cast-item">
+            <canvas id="preview-monkey" width="16" height="16"></canvas>
+            <span>Zoo Monkeys (8)</span>
+          </div>
+          <div class="cast-item">
+            <canvas id="preview-keeper" width="16" height="16"></canvas>
+            <span>The Jailkeeper</span>
+          </div>
+          <div class="cast-item">
+            <canvas id="preview-goose" width="16" height="16"></canvas>
+            <span>Guard Geese</span>
+          </div>
+        </div>
+
+        <div class="how-to">
+          • <b>LEFT THUMBSTICK</b> (or WASD / Arrows): Move &amp; aim through the maze.<br>
+          • <b>FIRE BUTTON</b> (or Space): Shoot Peanut Popper to stun the Jailkeeper (3 hits), shoo Guard Geese, and smash wooden crates!<br>
+          • <b>PEEL BUTTON</b> (or Shift): Dash &amp; drop a slippery Banana Peel to spin out the Jailkeeper!<br>
+          • <b>LISTEN CLOSELY:</b> The 8-bit soundtrack turns ominous in a minor key when the Jailkeeper is nearby!
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">START LEVEL 1</button>
+        <div style="margin-top:10px;font-size:12px;color:#93a7d8;" id="title-highscore">HIGH SCORE: 0000</div>
+      </div>
+    </section>
+
+    <!-- Pause Screen -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="retro-card">
+        <div class="eyebrow">LEVEL 1: PRIMATE PAVILION</div>
+        <h1 class="pixel-title">PAUSED</h1>
+        <p class="subtitle">Take a breather! The monkeys are waiting.</p>
+        <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+        <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART</button>
+      </div>
+    </section>
+
+    <!-- Victory / Escape Screen -->
+    <section id="screen-victory" class="overlay-screen hidden">
+      <div class="retro-card victory">
+        <div class="eyebrow">LEVEL 1 COMPLETE!</div>
+        <h1 class="pixel-title">MONKEYS FREED!</h1>
+        <p class="subtitle" id="victory-msg">
+          Penelope Snuffkins outsmarted the Jailkeeper and escaped the Primate Pavilion!
+        </p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Monkeys Rescued</div>
+            <div class="stat-val" id="vic-monkeys">5 / 8</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Escape Time</div>
+            <div class="stat-val" id="vic-time">0:42</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Final Score</div>
+            <div class="stat-val" id="vic-score">0000</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">High Score</div>
+            <div class="stat-val" id="vic-high">0000</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#9de8bd;margin-bottom:14px;">
+          Ready for Level 2 whenever you want to expand the adventure!
+        </div>
+        <button id="btn-play-again-win" class="primary-btn" type="button">PLAY LEVEL 1 AGAIN</button>
+      </div>
+    </section>
+
+    <!-- Game Over / Caught Screen -->
+    <section id="screen-gameover" class="overlay-screen hidden">
+      <div class="retro-card danger">
+        <div class="eyebrow">CLANG! LOCKED IN THE ZOO JAIL!</div>
+        <h1 class="pixel-title">CAUGHT BY THE<br>JAILKEEPER!</h1>
+        <p class="subtitle">
+          Chief Barnaby nabbed Penelope Snuffkins with his net! Blast him with peanuts or drop a banana peel next time.
+        </p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Monkeys Rescued</div>
+            <div class="stat-val" id="go-monkeys">0 / 8</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Score</div>
+            <div class="stat-val" id="go-score">0000</div>
+          </div>
+        </div>
+        <button id="btn-retry" class="primary-btn" type="button">TRY AGAIN</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. PURE 8-BIT CHIPTUNE SYNTHESIZER & DYNAMIC PROXIMITY AUDIO ENGINE
+  // =========================================================================
+  class ChiptuneAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.musicGain = null;
+      this.sfxGain = null;
+      this.noiseBuffer = null;
+      this.muted = false;
+
+      this.track = "none"; // "title" | "explore" | "danger" | "victory" | "gameover" | "none"
+      this.step = 0;
+      this.nextNoteTime = 0;
+      this.timerId = null;
+      this.victoryFanfareDone = false;
+
+      // MIDI to Frequency table
+      this.freq = (midi) => (midi ? 440 * Math.pow(2, (midi - 69) / 12) : 0);
+
+      // ---- MUSICAL PATTERNS (MIDI notes, 0 = rest) ----
+      // Upbeat playful C-major exploration theme (32 sixteenth/eighth steps @ 140 BPM -> eighth notes)
+      this.tracks = {
+        title: {
+          bpm: 132,
+          len: 32,
+          lead: [
+            72, 0, 76, 79, 84, 0, 79, 0,
+            77, 76, 74, 0, 79, 0, 0, 0,
+            72, 0, 76, 79, 81, 0, 79, 76,
+            74, 0, 79, 0, 72, 0, 0, 0
+          ],
+          harm: [
+            64, 0, 67, 72, 76, 0, 72, 0,
+            69, 67, 65, 0, 71, 0, 0, 0,
+            64, 0, 67, 72, 72, 0, 72, 67,
+            65, 0, 71, 0, 64, 0, 0, 0
+          ],
+          bass: [
+            48, 0, 55, 0, 48, 0, 55, 0,
+            53, 0, 50, 0, 55, 0, 50, 0,
+            48, 0, 55, 0, 57, 0, 52, 0,
+            50, 0, 55, 0, 48, 52, 55, 0
+          ],
+          drums: [
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 0, 3, 0, 2, 0, 3, 3,
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 3, 2, 0, 1, 0, 2, 0
+          ]
+        },
+
+        // Jaunty stealth-caper zoo exploration theme (C Major / Mixolydian, 64 eighth-note steps)
+        explore: {
+          bpm: 144,
+          len: 64,
+          lead: [
+            72, 0, 76, 0, 79, 76, 79, 81,
+            79, 0, 76, 0, 74, 0, 0, 0,
+            74, 0, 77, 0, 81, 79, 77, 76,
+            74, 76, 79, 0, 72, 0, 0, 0,
+            76, 0, 79, 0, 84, 0, 81, 79,
+            77, 0, 76, 74, 72, 0, 79, 0,
+            81, 0, 79, 76, 74, 0, 76, 79,
+            72, 0, 76, 79, 84, 0, 0, 0
+          ],
+          harm: [
+            64, 0, 67, 0, 72, 0, 72, 0,
+            71, 0, 67, 0, 65, 0, 62, 0,
+            65, 0, 69, 0, 72, 0, 71, 0,
+            65, 0, 71, 0, 64, 0, 67, 0,
+            67, 0, 72, 0, 76, 0, 72, 0,
+            69, 0, 67, 65, 64, 0, 71, 0,
+            72, 0, 72, 67, 65, 0, 67, 71,
+            64, 0, 67, 72, 76, 0, 0, 0
+          ],
+          bass: [
+            48, 0, 52, 0, 55, 0, 52, 0,
+            55, 0, 50, 0, 47, 0, 50, 0,
+            50, 0, 53, 0, 57, 0, 55, 0,
+            50, 0, 55, 0, 48, 0, 55, 0,
+            48, 0, 52, 0, 55, 0, 57, 0,
+            53, 0, 50, 0, 48, 0, 55, 0,
+            57, 0, 52, 0, 50, 0, 55, 0,
+            48, 52, 55, 0, 48, 0, 55, 0
+          ],
+          drums: [
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 0, 3, 3, 2, 0, 3, 0,
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 3, 2, 0, 1, 0, 2, 3,
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 0, 3, 0, 2, 0, 3, 3,
+            1, 0, 3, 0, 2, 0, 3, 0,
+            1, 0, 2, 2, 1, 0, 3, 0
+          ]
+        },
+
+        // OMINOUS MINOR-KEY JAILKEEPER PROXIMITY THEME!
+        // C Harmonic Minor + Phrygian semitone & tritone dread, fast anxious heartbeat!
+        danger: {
+          bpm: 162,
+          len: 32,
+          lead: [
+            72, 0, 73, 72, 71, 0, 67, 0,
+            75, 0, 74, 72, 71, 0, 0, 0,
+            72, 0, 75, 0, 78, 79, 75, 72,
+            73, 72, 71, 67, 72, 0, 66, 0
+          ],
+          harm: [
+            60, 63, 60, 63, 59, 62, 59, 62,
+            60, 63, 66, 63, 59, 62, 67, 62,
+            60, 63, 67, 63, 66, 63, 60, 63,
+            61, 60, 59, 62, 60, 0, 59, 0
+          ],
+          bass: [
+            36, 48, 36, 48, 35, 47, 35, 47,
+            36, 48, 42, 48, 35, 47, 43, 47,
+            36, 48, 39, 48, 42, 48, 39, 48,
+            37, 49, 35, 47, 36, 36, 42, 43
+          ],
+          drums: [
+            1, 3, 3, 1, 2, 3, 1, 3,
+            1, 3, 3, 1, 2, 3, 2, 3,
+            1, 3, 1, 3, 2, 3, 1, 3,
+            1, 1, 2, 3, 1, 2, 2, 3
+          ]
+        },
+
+        // TRIUMPHANT ESCAPE MOTIF! Bright heroic 8-bit major fanfare!
+        victory: {
+          bpm: 152,
+          len: 32,
+          lead: [
+            79, 79, 79, 0, 84, 0, 0, 0,
+            79, 81, 83, 84, 86, 0, 84, 0,
+            88, 0, 86, 84, 86, 0, 83, 79,
+            84, 0, 84, 88, 91, 0, 0, 0
+          ],
+          harm: [
+            72, 72, 72, 0, 76, 0, 0, 0,
+            72, 74, 76, 77, 79, 0, 76, 0,
+            81, 0, 79, 77, 79, 0, 74, 71,
+            76, 0, 76, 79, 84, 0, 0, 0
+          ],
+          bass: [
+            48, 0, 55, 0, 48, 52, 55, 60,
+            53, 0, 57, 0, 55, 59, 62, 55,
+            57, 0, 53, 0, 55, 0, 47, 50,
+            48, 52, 55, 60, 48, 0, 0, 0
+          ],
+          drums: [
+            2, 2, 2, 0, 1, 0, 3, 0,
+            1, 3, 2, 3, 1, 0, 2, 3,
+            1, 0, 2, 0, 1, 3, 2, 2,
+            1, 2, 1, 2, 1, 0, 0, 0
+          ]
+        },
+
+        // Classic 8-bit descending "Jailed!" cadence (plays once)
+        gameover: {
+          bpm: 112,
+          len: 16,
+          oneshot: true,
+          lead: [
+            76, 0, 75, 0, 74, 0, 73, 0,
+            72, 0, 67, 0, 60, 0, 0, 0
+          ],
+          harm: [
+            67, 0, 66, 0, 65, 0, 64, 0,
+            63, 0, 58, 0, 51, 0, 0, 0
+          ],
+          bass: [
+            48, 0, 47, 0, 46, 0, 45, 0,
+            44, 0, 43, 0, 36, 0, 0, 0
+          ],
+          drums: [
+            2, 0, 0, 0, 2, 0, 0, 0,
+            1, 0, 2, 0, 1, 0, 0, 0
+          ]
+        }
+      };
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        // Warm NES CRT speaker master chain
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 5600;
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.42;
+
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.52;
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.85;
+
+        this.musicGain.connect(lp);
+        this.sfxGain.connect(lp);
+        lp.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        // Pre-build 8-bit LFSR-like noise buffer
+        const sr = this.ctx.sampleRate;
+        this.noiseBuffer = this.ctx.createBuffer(1, sr, sr);
+        const data = this.noiseBuffer.getChannelData(0);
+        let reg = 1;
+        for (let i = 0; i < sr; i++) {
+          if (i % 3 === 0) {
+            const bit = ((reg >> 0) ^ (reg >> 1)) & 1;
+            reg = (reg >> 1) | (bit << 14);
+          }
+          data[i] = (reg & 1) ? 0.8 : -0.8;
+        }
+      }
+
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+
+      if (!this.timerId) {
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+        this.timerId = setInterval(() => this._scheduler(), 25);
+      }
+    }
+
+    setMuted(mute) {
+      this.muted = mute;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(mute ? 0 : 0.42, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    setTrack(name, resetStep = false) {
+      if (this.track === name && !resetStep) return;
+      const prev = this.track;
+      this.track = name;
+      if (resetStep || name === "victory" || name === "gameover" || name === "title") {
+        this.step = 0;
+        if (this.ctx) this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.02);
+      } else if (name === "danger" && prev === "explore") {
+        // Align to phrase start for maximum ominous impact + eerie minor stinger
+        this.step = 0;
+        this.playDangerStinger();
+      } else if (name === "explore" && prev === "danger") {
+        this.step = this.step % 32;
+      }
+    }
+
+    _scheduler() {
+      if (!this.ctx || this.ctx.state !== "running" || this.track === "none") return;
+      const pat = this.tracks[this.track];
+      if (!pat) return;
+
+      const stepDur = 60 / pat.bpm / 2; // eighth-note steps
+      while (this.nextNoteTime < this.ctx.currentTime + 0.11) {
+        this._scheduleStep(pat, this.step, this.nextNoteTime, stepDur);
+        this.nextNoteTime += stepDur;
+        this.step++;
+        if (this.step >= pat.len) {
+          if (pat.oneshot) {
+            this.track = "none";
+            break;
+          }
+          this.step = 0;
+        }
+      }
+    }
+
+    _scheduleStep(pat, idx, t, dur) {
+      const leadNote = pat.lead[idx];
+      const harmNote = pat.harm[idx];
+      const bassNote = pat.bass[idx];
+      const drum = pat.drums[idx];
+
+      if (leadNote) {
+        this._tone("square", this.freq(leadNote), t, dur * 0.88, 0.14, this.musicGain);
+      }
+      if (harmNote) {
+        const harmVol = this.track === "danger" ? 0.11 : 0.085;
+        this._tone("square", this.freq(harmNote), t, dur * 0.72, harmVol, this.musicGain);
+      }
+      if (bassNote) {
+        const bassVol = this.track === "danger" ? 0.28 : 0.22;
+        this._tone("triangle", this.freq(bassNote), t, dur * 0.92, bassVol, this.musicGain);
+      }
+      if (drum === 1) this._kick(t);
+      else if (drum === 2) this._snare(t);
+      else if (drum === 3) this._hihat(t);
+    }
+
+    _tone(type, freq, t, dur, vol, dest) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.02, dur));
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(t);
+      osc.stop(t + dur + 0.015);
+    }
+
+    _kick(t) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(145, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.085);
+      gain.gain.setValueAtTime(0.26, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+      osc.connect(gain);
+      gain.connect(this.musicGain);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    }
+
+    _snare(t) {
+      if (!this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 1200;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.musicGain);
+      src.start(t);
+      src.stop(t + 0.1);
+    }
+
+    _hihat(t) {
+      if (!this.noiseBuffer) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 4200;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.musicGain);
+      src.start(t);
+      src.stop(t + 0.04);
+    }
+
+    // ---- 8-BIT SOUND EFFECTS ----
+    playShoot() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(760, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.075);
+      gain.gain.setValueAtTime(0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    }
+
+    playMonkeyRescue(golden = false) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const notes = golden ? [76, 81, 84, 88, 91] : [72, 76, 79, 84];
+      notes.forEach((n, i) => {
+        this._tone("square", this.freq(n), t + i * 0.055, 0.085, 0.18, this.sfxGain);
+      });
+    }
+
+    playGateUnlock() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const notes = [67, 72, 76, 79, 84];
+      notes.forEach((n, i) => {
+        this._tone("square", this.freq(n), t + i * 0.075, 0.15, 0.22, this.sfxGain);
+        this._tone("triangle", this.freq(n - 12), t + i * 0.075, 0.15, 0.2, this.sfxGain);
+      });
+    }
+
+    playDangerStinger() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      // Low eerie tritone stab
+      this._tone("sawtooth", this.freq(48), t, 0.18, 0.12, this.sfxGain);
+      this._tone("square", this.freq(54), t + 0.04, 0.18, 0.1, this.sfxGain);
+    }
+
+    playBonk() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(320, t);
+      osc.frequency.exponentialRampToValueAtTime(95, t + 0.09);
+      gain.gain.setValueAtTime(0.28, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    }
+
+    playStun() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [62, 68, 64, 70, 66, 72].forEach((n, i) => {
+        this._tone("square", this.freq(n), t + i * 0.045, 0.06, 0.15, this.sfxGain);
+      });
+    }
+
+    playBananaSlip() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(360, t);
+      osc.frequency.exponentialRampToValueAtTime(1180, t + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(240, t + 0.34);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(t);
+      osc.stop(t + 0.38);
+    }
+
+    playPeelDrop() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      this._tone("triangle", 520, t, 0.06, 0.22, this.sfxGain);
+      this._tone("square", 780, t + 0.05, 0.06, 0.14, this.sfxGain);
+    }
+
+    playCrateBreak() {
+      if (!this.ctx || this.muted || !this.noiseBuffer) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 900;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.28, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.sfxGain);
+      src.start(t);
+      src.stop(t + 0.17);
+    }
+
+    playHurt() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [58, 53, 48].forEach((n, i) => {
+        this._tone("sawtooth", this.freq(n), t + i * 0.07, 0.1, 0.22, this.sfxGain);
+      });
+    }
+
+    playPowerup() {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      [64, 67, 72, 76, 79].forEach((n, i) => {
+        this._tone("triangle", this.freq(n), t + i * 0.04, 0.07, 0.22, this.sfxGain);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 2. 16x16 8-BIT PIXEL ART SPRITE BAKER (ZERO EXTERNAL ASSETS!)
+  // =========================================================================
+  const PALETTE = {
+    ".": null,
+    "K": "#14141e", // dark outline
+    "W": "#fffaf0", // white
+    "S": "#ffd1a9", // skin
+    "P": "#e89a78", // skin shade
+    "H": "#c84b31", // Penelope auburn hair / red trim
+    "C": "#f2d16b", // Safari hat / gold
+    "D": "#b88a28", // dark gold / khaki shade
+    "T": "#26b8b8", // Penelope teal tunic
+    "t": "#177a82", // dark teal
+    "B": "#5c3b22", // brown fur / wood / boots
+    "b": "#8c5b32", // light brown fur / crate
+    "L": "#d9a97c", // monkey face tan
+    "G": "#3ddc84", // bright green
+    "g": "#1f7a44", // dark green
+    "N": "#24345c", // Jailkeeper navy uniform
+    "n": "#15203b", // dark navy
+    "R": "#ff4757", // bright red
+    "Y": "#ffe252", // bright yellow
+    "O": "#ff8f2b", // orange beak/feet
+    "A": "#9eb2c9", // steel / net / keys
+    "a": "#5d6f85", // dark steel
+    "E": "#4cc9f0"  // glasses / shine
+  };
+
+  function bakeSprite(rows, flipX = false) {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 16;
+    const g = c.getContext("2d");
+    for (let y = 0; y < 16; y++) {
+      const row = rows[y];
+      for (let x = 0; x < 16; x++) {
+        const ch = row[flipX ? 15 - x : x];
+        const col = PALETTE[ch];
+        if (col) {
+          g.fillStyle = col;
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    return c;
+  }
+
+  // Penelope Snuffkins — Plucky safari explorer with pith hat, glasses, teal tunic & peanut popper!
+  const PENELOPE_F1 = [
+    "....KKKKKK......",
+    "...KCCCCCCK.....",
+    "..KCCCDDDCCK....",
+    ".KCCCCCCCCCCK...",
+    "..KHHSSSSHHK....",
+    "..KHKEKKEKHK....",
+    "..KHSSSSSSHK....",
+    "...KKSSSSKK.....",
+    "..KTTTTTTTTK....",
+    ".KSTTTDDTTTKBK..",
+    ".KSKTTDDTTKBBK..",
+    "..KKTTTTTTK.K...",
+    "...KttKKttK.....",
+    "...KttKKttK.....",
+    "..KBBK..KBBK....",
+    "..KKKK..KKKK...."
+  ];
+
+  const PENELOPE_F2 = [
+    "....KKKKKK......",
+    "...KCCCCCCK.....",
+    "..KCCCDDDCCK....",
+    ".KCCCCCCCCCCK...",
+    "..KHHSSSSHHK....",
+    "..KHKEKKEKHK....",
+    "..KHSSSSSSHK....",
+    "...KKSSSSKK.....",
+    "..KTTTTTTTTK....",
+    ".KSTTTDDTTTKBK..",
+    ".KSKTTDDTTKBBK..",
+    "..KKTTTTTTK.K...",
+    "...KttKKttK.....",
+    "..KBBK..KttK....",
+    "..KKKK...KBBK...",
+    ".........KKKK..."
+  ];
+
+  // Cute 8-bit Monkey (normal)
+  const MONKEY_F1 = [
+    ".....KKKKKK.....",
+    "...KKBBBBBBKK...",
+    "..KBBLLLLLLBBK..",
+    ".KBLBLKLKLBLBLK.",
+    ".KBBLLLLLLLLBBK.",
+    "..KKBBLKKLBBKK..",
+    "....KBBBBBBK..K.",
+    "...KBBLLLLBBKKBK",
+    "..KBBLLLLLLBBK.K",
+    "..KBKBBBBBBKBK..",
+    "..KK.KBBBBK.KK..",
+    ".....KBBBBK.....",
+    "....KBBKKBBK....",
+    "...KLLK..KLLK...",
+    "...KKKK..KKKK...",
+    "................"
+  ];
+
+  const MONKEY_F2 = [
+    "................",
+    ".....KKKKKK.....",
+    "...KKBBBBBBKK...",
+    "..KBBLLLLLLBBK..",
+    ".KBLBLKLKLBLBLK.",
+    ".KBBLLLLLLLLBBK.",
+    "..KKBBLKKLBBKK..",
+    "..KKKBBBBBBKKK..",
+    ".KBBKBLLLLBKBBK.",
+    "..KK.KBBBBK.KKK.",
+    ".....KBBBBK..KBK",
+    "....KBBKKBBK..K.",
+    "...KLLK..KLLK...",
+    "...KKKK..KKKK...",
+    "................",
+    "................"
+  ];
+
+  // Golden Bonus Monkey
+  const GOLDEN_MONKEY_F1 = MONKEY_F1.map(r => r.replace(/B/g, "C").replace(/L/g, "Y"));
+  const GOLDEN_MONKEY_F2 = MONKEY_F2.map(r => r.replace(/B/g, "C").replace(/L/g, "Y"));
+
+  // Chief Barnaby the Jailkeeper / Zookeeper (warden hat, big mustache, navy uniform, net!)
+  const KEEPER_F1 = [
+    "...KKKKKKKKKK...",
+    "..KNNNYYYYNNNK..",
+    "..KNNNNNNNNNNK..",
+    ".KKKKKKKKKKKKKK.",
+    "..KSSSSSSSSSSK..",
+    "..KSKWWSSWWKSK..",
+    "..KSSKKSSKKSSK..",
+    "..KBBBBKKBBBBK..",
+    ".KNNNNNNNNNNNNK.",
+    ".KNNNNYYYYNNNNK.",
+    ".KSKNNNNNNNKSAK.",
+    "..KKnnKKnnKKAAK.",
+    "...KnnKKnnK.AAK.",
+    "...KnnKKnnK..K..",
+    "..KKKK..KKKK....",
+    "................"
+  ];
+
+  const KEEPER_F2 = [
+    "...KKKKKKKKKK...",
+    "..KNNNYYYYNNNK..",
+    "..KNNNNNNNNNNK..",
+    ".KKKKKKKKKKKKKK.",
+    "..KSSSSSSSSSSK..",
+    "..KSKWWSSWWKSK..",
+    "..KSSKKSSKKSSK..",
+    "..KBBBBKKBBBBK..",
+    ".KNNNNNNNNNNNNK.",
+    ".KNNNNYYYYNNNNK.",
+    ".KSKNNNNNNNKSAK.",
+    "..KKnnKKnnKKAAK.",
+    "..KKKK..KnnKAAK.",
+    "........KKKK.K..",
+    "................",
+    "................"
+  ];
+
+  const KEEPER_STUN = [
+    ".Y..K..Y..K..Y..",
+    "...KKKKKKKKKK...",
+    "..KNNNYYYYNNNK..",
+    ".KKKKKKKKKKKKKK.",
+    "..KSSSSSSSSSSK..",
+    "..KSKRKSSKRKSK..",
+    "..KSSSSSSSSSSK..",
+    "..KBBBBKKBBBBK..",
+    ".KNNNNNNNNNNNNK.",
+    ".KNNNNYYYYNNNNK.",
+    "..KKnnKKnnKK....",
+    "...KnnKKnnK.....",
+    "..KKKK..KKKK....",
+    "................",
+    "................",
+    "................"
+  ];
+
+  // Feisty Guard Goose (patrol enemy you can pop!)
+  const GOOSE_F1 = [
+    "........KKKK....",
+    ".......KWWWWK...",
+    "......KWWKWWKO..",
+    "......KWWWWKOOO.",
+    "......KWWWWKOO..",
+    ".......KWWWK....",
+    "..KKKKKKWWWK....",
+    ".KWWWWWWWWWK....",
+    "KWWAAWWWWWWK....",
+    "KWWWWWWWWWWK....",
+    ".KWWWWWWWWK.....",
+    "..KKKKKKKK......",
+    "....KO..KO......",
+    "...KOO..KOO.....",
+    "................",
+    "................"
+  ];
+
+  const GOOSE_F2 = [
+    ".........KKKK...",
+    "........KWWWWK..",
+    ".......KWWKWWKO.",
+    ".......KWWWWKOOO",
+    ".......KWWWWKOO.",
+    "........KWWWK...",
+    "..KKKKKKWWWWK...",
+    ".KWWWWWWWWWWK...",
+    "KWWAAWWWWWWK....",
+    "KWWWWWWWWWWK....",
+    ".KWWWWWWWWK.....",
+    "..KKKKKKKK......",
+    "...KO....KO.....",
+    "..KOO....KOO....",
+    "................",
+    "................"
+  ];
+
+  // Banana Peel
+  const BANANA_PEEL = [
+    "................",
+    "................",
+    ".......KK.......",
+    "......KBBK......",
+    ".....KYYYYK.....",
+    "....KYYYYYYK....",
+    "...KYYKYYKYYK...",
+    "..KYYK.KK.KYYK..",
+    ".KYYK......KYYK.",
+    ".KDK........KDK.",
+    "..KK........KK..",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................"
+  ];
+
+  // Heart Pickup
+  const HEART_SPRITE = [
+    "................",
+    "..KKKK....KKKK..",
+    ".KRRRRK..KRRRRK.",
+    "KRWWRRRKKRRRRRRK",
+    "KRWRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    "KRRRRRRRRRRRRRRK",
+    ".KRRRRRRRRRRRRK.",
+    "..KRRRRRRRRRRK..",
+    "...KRRRRRRRRK...",
+    "....KRRRRRRK....",
+    ".....KRRRRK.....",
+    "......KRRK......",
+    ".......KK.......",
+    "................",
+    "................"
+  ];
+
+  const SPRITES = {
+    penelopeR: [bakeSprite(PENELOPE_F1, false), bakeSprite(PENELOPE_F2, false)],
+    penelopeL: [bakeSprite(PENELOPE_F1, true), bakeSprite(PENELOPE_F2, true)],
+    monkey: [bakeSprite(MONKEY_F1, false), bakeSprite(MONKEY_F2, false)],
+    goldenMonkey: [bakeSprite(GOLDEN_MONKEY_F1, false), bakeSprite(GOLDEN_MONKEY_F2, false)],
+    keeperR: [bakeSprite(KEEPER_F1, false), bakeSprite(KEEPER_F2, false)],
+    keeperL: [bakeSprite(KEEPER_F1, true), bakeSprite(KEEPER_F2, true)],
+    keeperStun: bakeSprite(KEEPER_STUN, false),
+    gooseR: [bakeSprite(GOOSE_F1, false), bakeSprite(GOOSE_F2, false)],
+    gooseL: [bakeSprite(GOOSE_F1, true), bakeSprite(GOOSE_F2, true)],
+    peel: bakeSprite(BANANA_PEEL, false),
+    heart: bakeSprite(HEART_SPRITE, false)
+  };
+
+  // Paint Title Card Preview Icons
+  function drawPreview(id, spriteCanvas) {
+    const c = document.getElementById(id);
+    if (!c) return;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, 16, 16);
+    g.drawImage(spriteCanvas, 0, 0);
+  }
+  drawPreview("preview-penelope", SPRITES.penelopeR[0]);
+  drawPreview("preview-monkey", SPRITES.monkey[0]);
+  drawPreview("preview-keeper", SPRITES.keeperR[0]);
+  drawPreview("preview-goose", SPRITES.gooseR[0]);
+
+  // =========================================================================
+  // 3. LEVEL 1 DEFINITION: THE PRIMATE PAVILION (23 x 17)
+  // =========================================================================
+  const LEVEL_1 = {
+    name: "Level 1: Primate Pavilion",
+    requiredMonkeys: 5,
+    map: [
+      "###########E###########",
+      "#...#.............#...#",
+      "#.M.#.###.###.###.#.K.#",
+      "#.....#....C....#.....#",
+      "###.###.##...##.###.###",
+      "#.......#..Z..#.......#",
+      "#.###.####...####.###.#",
+      "#.#..C.....M.....C..#.#",
+      "#.#.###.###.###.###.#.#",
+      "#...M..#.......#..M...#",
+      "###.##.#.#####.#.##.###",
+      "#...C..G.......G..C...#",
+      "#.###.###.###.###.###.#",
+      "#..M....#..P..#....M..#",
+      "#.#####.#.....#.#####.#",
+      "#.......C.....C.......#",
+      "#######################"
+    ]
+  };
+
+  const TILE = 48; // Chunky crisp 16x16 * 3 pixel scale on canvas
+  const MAP_W = LEVEL_1.map[0].length;
+  const MAP_H = LEVEL_1.map.length;
+
+  // =========================================================================
+  // 4. GAME STATE & ENGINE
+  // =========================================================================
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const audio = new ChiptuneAudio();
+
+  const hudMonkeys = document.getElementById("hud-monkeys");
+  const hudHearts = document.getElementById("hud-hearts");
+  const hudScore = document.getElementById("hud-score");
+  const dangerBadge = document.getElementById("danger-badge");
+  const exitBadge = document.getElementById("exit-badge");
+  const dangerVignette = document.getElementById("danger-vignette");
+  const peelSub = document.getElementById("peel-sub");
+  const btnPeel = document.getElementById("btn-peel");
+  const btnFire = document.getElementById("btn-fire");
+  const btnSound = document.getElementById("btn-sound");
+  const btnCrt = document.getElementById("btn-crt");
+  const btnPause = document.getElementById("btn-pause");
+  const crtOverlay = document.getElementById("crt-overlay");
+
+  const screenTitle = document.getElementById("screen-title");
+  const screenPause = document.getElementById("screen-pause");
+  const screenVictory = document.getElementById("screen-victory");
+  const screenGameOver = document.getElementById("screen-gameover");
+
+  const HS_KEY = "penelope_snuffkins_l1_highscore";
+  let highScore = 0;
+  try {
+    highScore = parseInt(localStorage.getItem(HS_KEY) || "0", 10) || 0;
+  } catch (_) {}
+  document.getElementById("title-highscore").textContent =
+    "HIGH SCORE: " + String(highScore).padStart(4, "0");
+
+  let viewW = 800;
+  let viewH = 600;
+  let dpr = 1;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(320, Math.floor(rect.width));
+    viewH = Math.max(240, Math.floor(rect.height));
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  let gameMode = "title"; // "title" | "playing" | "paused" | "victory" | "gameover"
+  let animTime = 0;
+  let elapsedLevelTime = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+
+  let grid = [];
+  let exitTile = { tx: 11, ty: 0 };
+  let exitOpen = false;
+  let score = 0;
+  let rescuedCount = 0;
+  let totalMonkeys = 0;
+  let dangerActive = false;
+
+  let player = null;
+  let keeper = null;
+  let monkeys = [];
+  let geese = [];
+  let crates = [];
+  let bullets = [];
+  let peels = [];
+  let pickups = [];
+  let particles = [];
+  let popups = [];
+  let confetti = [];
+  let trail = []; // Breadcrumb path for rescued monkeys following Penelope!
+
+  // Camera
+  const cam = { x: 0, y: 0 };
+
+  function initLevel1() {
+    grid = [];
+    monkeys = [];
+    geese = [];
+    crates = [];
+    bullets = [];
+    peels = [];
+    pickups = [];
+    particles = [];
+    popups = [];
+    confetti = [];
+    trail = [];
+
+    score = 0;
+    rescuedCount = 0;
+    elapsedLevelTime = 0;
+    exitOpen = false;
+    dangerActive = false;
+    shakeTime = 0;
+
+    let crateIndex = 0;
+
+    for (let y = 0; y < MAP_H; y++) {
+      const row = [];
+      for (let x = 0; x < MAP_W; x++) {
+        const ch = LEVEL_1.map[y][x];
+        const cx = (x + 0.5) * TILE;
+        const cy = (y + 0.5) * TILE;
+
+        if (ch === "#") {
+          row.push(1); // solid hedge wall
+        } else if (ch === "E") {
+          row.push(2); // exit gate
+          exitTile = { tx: x, ty: y };
+        } else {
+          row.push(0); // walkable floor
+          if (ch === "P") {
+            player = {
+              x: cx,
+              y: cy,
+              r: 14,
+              aimX: 0,
+              aimY: -1,
+              facing: 1,
+              speed: 196,
+              hearts: 3,
+              maxHearts: 3,
+              invuln: 0,
+              fireCooldown: 0,
+              peelCooldown: 0,
+              peelMaxCd: 4.0,
+              dashTimer: 0,
+              dashDx: 0,
+              dashDy: 0,
+              speedBoost: 0,
+              walkPhase: 0
+            };
+          } else if (ch === "Z") {
+            keeper = {
+              x: cx,
+              y: cy,
+              r: 15,
+              vx: 0,
+              vy: 0,
+              facing: 1,
+              speed: 134,
+              hp: 3,
+              maxHp: 3,
+              stunTimer: 0,
+              hitFlash: 0,
+              path: [],
+              pathTimer: 0,
+              walkPhase: 0,
+              alerted: false
+            };
+          } else if (ch === "M" || ch === "K") {
+            monkeys.push({
+              x: cx,
+              y: cy,
+              baseX: cx,
+              baseY: cy,
+              r: 13,
+              golden: ch === "K",
+              rescued: false,
+              hopPhase: Math.random() * Math.PI * 2,
+              wanderAngle: Math.random() * Math.PI * 2,
+              wanderTimer: 1 + Math.random() * 2
+            });
+          } else if (ch === "G") {
+            geese.push({
+              x: cx,
+              y: cy,
+              r: 13,
+              vx: 95 * (geese.length % 2 === 0 ? 1 : -1),
+              vy: 0,
+              hp: 2,
+              hitFlash: 0,
+              alive: true,
+              respawnTimer: 0,
+              spawnX: cx,
+              spawnY: cy,
+              facing: 1,
+              walkPhase: Math.random() * 6
+            });
+          } else if (ch === "C") {
+            // Top-center crate hides a secret 8th Monkey!
+            let loot = "peanuts";
+            if (x === 11 && y === 3) loot = "monkey";
+            else if (crateIndex === 1 || crateIndex === 5) loot = "heart";
+            else if (crateIndex === 2 || crateIndex === 4) loot = "speed";
+            crateIndex++;
+
+            crates.push({
+              tx: x,
+              ty: y,
+              x: cx,
+              y: cy,
+              hp: 2,
+              hitFlash: 0,
+              alive: true,
+              loot
+            });
+          }
+        }
+      }
+      grid.push(row);
+    }
+
+    // 7 visible monkeys + 1 secret monkey inside the top crate = 8 total
+    totalMonkeys = monkeys.length + crates.filter(c => c.loot === "monkey").length;
+
+    cam.x = player.x - viewW / 2;
+    cam.y = player.y - viewH / 2;
+    updateHud();
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+  }
+
+  function updateHud() {
+    const req = LEVEL_1.requiredMonkeys;
+    hudMonkeys.textContent = `MONKEYS: ${rescuedCount}/${req}` + (rescuedCount > req ? ` (+${rescuedCount - req})` : "");
+    hudHearts.textContent = "♥".repeat(Math.max(0, player.hearts)) + "♡".repeat(Math.max(0, player.maxHearts - player.hearts));
+    hudScore.textContent = "SCORE: " + String(score).padStart(4, "0");
+  }
+
+  // =========================================================================
+  // 5. INPUT SYSTEM (MULTI-TOUCH VIRTUAL THUMBSTICK + BUTTONS + KEYBOARD)
+  // =========================================================================
+  const input = {
+    moveX: 0,
+    moveY: 0,
+    firing: false,
+    peelPressed: false
+  };
+
+  // Keyboard fallback
+  const keys = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      e.preventDefault();
+    }
+    keys.add(e.code);
+    if (e.code === "Space" || e.code === "KeyJ" || e.code === "KeyZ") {
+      audio.unlock();
+      input.firing = true;
+    }
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyK" || e.code === "KeyX") {
+      audio.unlock();
+      if (gameMode === "playing") triggerPeelDash();
+    }
+    if (e.code === "KeyP" || e.code === "Escape") {
+      if (gameMode === "playing") setPaused(true);
+      else if (gameMode === "paused") setPaused(false);
+    }
+    if (e.code === "KeyM") {
+      toggleSound();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.code);
+    if (e.code === "Space" || e.code === "KeyJ" || e.code === "KeyZ") {
+      input.firing = false;
+    }
+  });
+
+  // Virtual Thumbstick (PointerEvents — rock-solid simultaneous multi-touch on iPad Safari!)
+  const stickZone = document.getElementById("stick-zone");
+  const stickBase = document.getElementById("stick-base");
+  const stickKnob = document.getElementById("stick-knob");
+  let stickPointerId = null;
+  let stickOriginX = 0;
+  let stickOriginY = 0;
+  const STICK_MAX_R = 46;
+
+  function updateStickVisual(dx, dy) {
+    stickKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+  }
+
+  stickZone.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    audio.unlock();
+    if (stickPointerId !== null) return;
+    stickPointerId = e.pointerId;
+    stickZone.setPointerCapture(e.pointerId);
+
+    const baseRect = stickBase.getBoundingClientRect();
+    stickOriginX = baseRect.left + baseRect.width / 2;
+    stickOriginY = baseRect.top + baseRect.height / 2;
+    stickBase.classList.add("active");
+    handleStickMove(e.clientX, e.clientY);
+  });
+
+  function handleStickMove(cx, cy) {
+    let dx = cx - stickOriginX;
+    let dy = cy - stickOriginY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > STICK_MAX_R) {
+      dx = (dx / dist) * STICK_MAX_R;
+      dy = (dy / dist) * STICK_MAX_R;
+    }
+    updateStickVisual(dx, dy);
+    const mag = Math.min(1, dist / STICK_MAX_R);
+    if (mag < 0.14) {
+      input.moveX = 0;
+      input.moveY = 0;
+    } else {
+      input.moveX = (dx / STICK_MAX_R);
+      input.moveY = (dy / STICK_MAX_R);
+    }
+  }
+
+  stickZone.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== stickPointerId) return;
+    e.preventDefault();
+    handleStickMove(e.clientX, e.clientY);
+  });
+
+  function releaseStick(e) {
+    if (e.pointerId !== stickPointerId) return;
+    stickPointerId = null;
+    stickBase.classList.remove("active");
+    updateStickVisual(0, 0);
+    input.moveX = 0;
+    input.moveY = 0;
+  }
+  stickZone.addEventListener("pointerup", releaseStick);
+  stickZone.addEventListener("pointercancel", releaseStick);
+
+  // Action Button: FIRE (supports hold-to-rapid-fire simultaneously with thumbstick)
+  let firePointerId = null;
+  btnFire.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    audio.unlock();
+    firePointerId = e.pointerId;
+    btnFire.setPointerCapture(e.pointerId);
+    btnFire.classList.add("pressed");
+    input.firing = true;
+  });
+
+  function releaseFire(e) {
+    if (e.pointerId !== firePointerId) return;
+    firePointerId = null;
+    btnFire.classList.remove("pressed");
+    input.firing = false;
+  }
+  btnFire.addEventListener("pointerup", releaseFire);
+  btnFire.addEventListener("pointercancel", releaseFire);
+
+  // Action Button: PEEL / DASH
+  btnPeel.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    audio.unlock();
+    btnPeel.classList.add("pressed");
+    if (gameMode === "playing") triggerPeelDash();
+  });
+  btnPeel.addEventListener("pointerup", () => btnPeel.classList.remove("pressed"));
+  btnPeel.addEventListener("pointercancel", () => btnPeel.classList.remove("pressed"));
+
+  // Prevent iOS Safari accidental double-tap zoom / scroll on canvas
+  canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+  canvas.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+
+  // =========================================================================
+  // 6. COLLISION, PATHFINDING & GAMEPLAY HELPERS
+  // =========================================================================
+  function isTileBlocked(tx, ty, allowOpenExit = false, ignoreCrates = false) {
+    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+    const cell = grid[ty][tx];
+    if (cell === 1) return true;
+    if (cell === 2) return !(allowOpenExit && exitOpen);
+    if (!ignoreCrates) {
+      for (let i = 0; i < crates.length; i++) {
+        const c = crates[i];
+        if (c.alive && c.tx === tx && c.ty === ty) return true;
+      }
+    }
+    return false;
+  }
+
+  function moveEntityWithSlide(ent, dx, dy, allowOpenExit = false) {
+    const r = ent.r;
+    // Try X
+    let nx = ent.x + dx;
+    if (!collidesWorld(nx, ent.y, r, allowOpenExit)) {
+      ent.x = nx;
+    } else if (Math.abs(dx) > 0.01) {
+      // Gentle corner-slide assist vertically so maze turns feel buttery smooth
+      const centerY = (Math.floor(ent.y / TILE) + 0.5) * TILE;
+      const diffY = centerY - ent.y;
+      if (Math.abs(diffY) > 1 && Math.abs(diffY) < TILE * 0.45) {
+        const slide = Math.sign(diffY) * Math.min(Math.abs(diffY), Math.abs(dx) * 0.85);
+        if (!collidesWorld(ent.x, ent.y + slide, r, allowOpenExit)) ent.y += slide;
+      }
+    }
+
+    // Try Y
+    let ny = ent.y + dy;
+    if (!collidesWorld(ent.x, ny, r, allowOpenExit)) {
+      ent.y = ny;
+    } else if (Math.abs(dy) > 0.01) {
+      // Gentle corner-slide assist horizontally
+      const centerX = (Math.floor(ent.x / TILE) + 0.5) * TILE;
+      const diffX = centerX - ent.x;
+      if (Math.abs(diffX) > 1 && Math.abs(diffX) < TILE * 0.45) {
+        const slide = Math.sign(diffX) * Math.min(Math.abs(diffX), Math.abs(dy) * 0.85);
+        if (!collidesWorld(ent.x + slide, ent.y, r, allowOpenExit)) ent.x += slide;
+      }
+    }
+  }
+
+  function collidesWorld(x, y, r, allowOpenExit = false) {
+    const minTx = Math.floor((x - r) / TILE);
+    const maxTx = Math.floor((x + r) / TILE);
+    const minTy = Math.floor((y - r) / TILE);
+    const maxTy = Math.floor((y + r) / TILE);
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        if (isTileBlocked(tx, ty, allowOpenExit, false)) return true;
+      }
+    }
+    return false;
+  }
+
+  // BFS Grid Pathfinding for Chief Barnaby the Jailkeeper
+  function findPath(startTx, startTy, goalTx, goalTy) {
+    if (startTx === goalTx && startTy === goalTy) return [];
+    const visited = new Uint8Array(MAP_W * MAP_H);
+    const parent = new Int16Array(MAP_W * MAP_H).fill(-1);
+    const queue = [];
+
+    const startIdx = startTy * MAP_W + startTx;
+    const goalIdx = goalTy * MAP_W + goalTx;
+    visited[startIdx] = 1;
+    queue.push(startIdx);
+
+    const dirs = [
+      [1, 0], [-1, 0], [0, 1], [0, -1]
+    ];
+
+    let found = false;
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
+      if (cur === goalIdx) {
+        found = true;
+        break;
+      }
+      const cx = cur % MAP_W;
+      const cy = (cur / MAP_W) | 0;
+
+      for (let d = 0; d < 4; d++) {
+        const nx = cx + dirs[d][0];
+        const ny = cy + dirs[d][1];
+        if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
+        const nIdx = ny * MAP_W + nx;
+        if (visited[nIdx]) continue;
+        if (isTileBlocked(nx, ny, false, false)) continue;
+        visited[nIdx] = 1;
+        parent[nIdx] = cur;
+        queue.push(nIdx);
+      }
+    }
+
+    if (!found) return [];
+    const path = [];
+    let cur = goalIdx;
+    while (cur !== startIdx && cur !== -1) {
+      path.push({ tx: cur % MAP_W, ty: (cur / MAP_W) | 0 });
+      cur = parent[cur];
+    }
+    path.reverse();
+    return path;
+  }
+
+  function addShake(duration, mag) {
+    shakeTime = Math.max(shakeTime, duration);
+    shakeMag = Math.max(shakeMag, mag);
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.35 + Math.random() * 0.85) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.25 + Math.random() * 0.35,
+        maxLife: 0.6,
+        size: 3 + Math.floor(Math.random() * 4),
+        color
+      });
+    }
+  }
+
+  function spawnPopup(x, y, text, color = "#ffd24c") {
+    popups.push({ x, y, text, color, life: 1.05, vy: -38 });
+  }
+
+  function firePeanut() {
+    if (player.fireCooldown > 0) return;
+    player.fireCooldown = 0.21;
+
+    // Slight magnetic aim assist within 22 degrees toward nearby keeper/goose for great iPad feel!
+    let ax = player.aimX;
+    let ay = player.aimY;
+    const targets = [keeper, ...geese.filter(g => g.alive)];
+    let bestDot = 0.92; // ~23 deg cone
+    let bestDir = null;
+    for (const t of targets) {
+      const dx = t.x - player.x;
+      const dy = t.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 16 && dist < TILE * 6.5) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const dot = nx * ax + ny * ay;
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestDir = { x: nx, y: ny };
+        }
+      }
+    }
+    if (bestDir) {
+      ax = bestDir.x;
+      ay = bestDir.y;
+    }
+
+    bullets.push({
+      x: player.x + ax * 16,
+      y: player.y + ay * 16,
+      vx: ax * 430,
+      vy: ay * 430,
+      life: 0.95,
+      r: 5
+    });
+    audio.playShoot();
+    spawnParticles(player.x + ax * 16, player.y + ay * 16, "#ffe680", 4, 70);
+  }
+
+  function triggerPeelDash() {
+    if (player.peelCooldown > 0) return;
+    player.peelCooldown = player.peelMaxCd;
+    player.dashTimer = 0.18;
+    player.dashDx = player.aimX;
+    player.dashDy = player.aimY;
+
+    peels.push({
+      x: player.x - player.aimX * 10,
+      y: player.y - player.aimY * 10,
+      r: 15,
+      life: 16
+    });
+    audio.playPeelDrop();
+    spawnParticles(player.x, player.y, "#ffe252", 10, 110);
+    spawnPopup(player.x, player.y - 16, "PEEL!", "#ffe252");
+  }
+
+  // =========================================================================
+  // 7. UPDATE LOOP
+  // =========================================================================
+  function getMoveVector() {
+    let mx = input.moveX;
+    let my = input.moveY;
+
+    let kx = 0;
+    let ky = 0;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) kx -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) kx += 1;
+    if (keys.has("ArrowUp") || keys.has("KeyW")) ky -= 1;
+    if (keys.has("ArrowDown") || keys.has("KeyS")) ky += 1;
+    if (kx !== 0 || ky !== 0) {
+      const len = Math.hypot(kx, ky);
+      mx = kx / len;
+      my = ky / len;
+    }
+    return { mx, my };
+  }
+
+  function update(dt) {
+    animTime += dt;
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    if (gameMode === "victory") {
+      // Animate celebration confetti
+      for (const c of confetti) {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += 120 * dt;
+        c.rot += c.vr * dt;
+      }
+      return;
+    }
+
+    if (gameMode !== "playing") return;
+
+    elapsedLevelTime += dt;
+
+    // --- 1. Player Movement & Actions ---
+    const { mx, my } = getMoveVector();
+    const moving = Math.hypot(mx, my) > 0.08;
+    if (moving) {
+      const len = Math.hypot(mx, my);
+      player.aimX = mx / len;
+      player.aimY = my / len;
+      if (Math.abs(mx) > 0.1) player.facing = mx >= 0 ? 1 : -1;
+      player.walkPhase += dt * 11;
+    }
+
+    if (player.fireCooldown > 0) player.fireCooldown -= dt;
+    if (player.peelCooldown > 0) player.peelCooldown = Math.max(0, player.peelCooldown - dt);
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (player.speedBoost > 0) player.speedBoost = Math.max(0, player.speedBoost - dt);
+
+    // Update Peel button cooldown indicator
+    if (player.peelCooldown > 0) {
+      btnPeel.classList.add("cooling");
+      peelSub.textContent = player.peelCooldown.toFixed(1) + "s";
+    } else {
+      btnPeel.classList.remove("cooling");
+      peelSub.textContent = "READY";
+    }
+
+    const baseSpeed = player.speed * (player.speedBoost > 0 ? 1.28 : 1);
+    if (player.dashTimer > 0) {
+      player.dashTimer -= dt;
+      moveEntityWithSlide(player, player.dashDx * 410 * dt, player.dashDy * 410 * dt, true);
+      spawnParticles(player.x, player.y, "#5ce1e6", 1, 45);
+    } else if (moving) {
+      moveEntityWithSlide(player, mx * baseSpeed * dt, my * baseSpeed * dt, true);
+    }
+
+    if (input.firing) firePeanut();
+
+    // Record breadcrumb trail for rescued monkey conga line
+    if (trail.length === 0 || Math.hypot(player.x - trail[0].x, player.y - trail[0].y) > 8) {
+      trail.unshift({ x: player.x, y: player.y });
+      if (trail.length > 120) trail.pop();
+    }
+
+    // Check Escape through Open North Exit Gate!
+    if (exitOpen) {
+      const ex = (exitTile.tx + 0.5) * TILE;
+      const ey = (exitTile.ty + 0.5) * TILE;
+      if (Math.hypot(player.x - ex, player.y - ey) < TILE * 0.72) {
+        triggerVictory();
+        return;
+      }
+    }
+
+    // --- 2. Bullets (Peanut Popper) ---
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+
+      if (b.life <= 0) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      const btx = Math.floor(b.x / TILE);
+      const bty = Math.floor(b.y / TILE);
+      if (btx < 0 || bty < 0 || btx >= MAP_W || bty >= MAP_H || grid[bty][btx] === 1 || grid[bty][btx] === 2) {
+        spawnParticles(b.x, b.y, "#ffd24c", 5, 90);
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      // Hit Wooden Crate?
+      let hit = false;
+      for (const c of crates) {
+        if (!c.alive) continue;
+        if (Math.abs(b.x - c.x) < TILE * 0.46 && Math.abs(b.y - c.y) < TILE * 0.46) {
+          c.hp--;
+          c.hitFlash = 0.14;
+          hit = true;
+          spawnParticles(b.x, b.y, "#c78d4e", 7, 110);
+          if (c.hp <= 0) {
+            c.alive = false;
+            audio.playCrateBreak();
+            addShake(0.14, 4);
+            spawnParticles(c.x, c.y, "#a86d32", 16, 150);
+            score += 50;
+            updateHud();
+            spawnCrateLoot(c);
+          } else {
+            audio.playBonk();
+          }
+          break;
+        }
+      }
+      if (hit) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      // Hit Jailkeeper?
+      if (Math.hypot(b.x - keeper.x, b.y - keeper.y) < keeper.r + b.r + 3) {
+        hit = true;
+        keeper.hitFlash = 0.16;
+        // Knockback away from bullet
+        const mag = Math.hypot(b.vx, b.vy) || 1;
+        moveEntityWithSlide(keeper, (b.vx / mag) * 12, (b.vy / mag) * 12, false);
+        spawnParticles(b.x, b.y, "#ffe252", 8, 120);
+
+        if (keeper.stunTimer <= 0) {
+          keeper.hp--;
+          if (keeper.hp <= 0) {
+            keeper.stunTimer = 3.0;
+            keeper.hp = keeper.maxHp;
+            score += 150;
+            updateHud();
+            audio.playStun();
+            addShake(0.18, 5);
+            spawnPopup(keeper.x, keeper.y - 24, "STUNNED! +150", "#5ce1e6");
+            spawnParticles(keeper.x, keeper.y - 10, "#ffd24c", 16, 140);
+          } else {
+            audio.playBonk();
+            spawnPopup(keeper.x, keeper.y - 20, "BONK!", "#fff");
+          }
+        } else {
+          audio.playBonk();
+        }
+      }
+      if (hit) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      // Hit Guard Geese?
+      for (const g of geese) {
+        if (!g.alive) continue;
+        if (Math.hypot(b.x - g.x, b.y - g.y) < g.r + b.r + 2) {
+          g.hp--;
+          g.hitFlash = 0.15;
+          hit = true;
+          spawnParticles(b.x, b.y, "#ffffff", 8, 120);
+          if (g.hp <= 0) {
+            g.alive = false;
+            g.respawnTimer = 11;
+            score += 100;
+            updateHud();
+            audio.playStun();
+            addShake(0.12, 3);
+            spawnParticles(g.x, g.y, "#fffaf0", 16, 150);
+            spawnPopup(g.x, g.y - 18, "HONK! +100", "#ffd24c");
+          } else {
+            audio.playBonk();
+          }
+          break;
+        }
+      }
+      if (hit) bullets.splice(i, 1);
+    }
+
+    // --- 3. Banana Peels ---
+    for (let i = peels.length - 1; i >= 0; i--) {
+      const p = peels[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        peels.splice(i, 1);
+        continue;
+      }
+      if (keeper.stunTimer <= 0 && Math.hypot(p.x - keeper.x, p.y - keeper.y) < p.r + keeper.r) {
+        keeper.stunTimer = 3.8;
+        keeper.hp = keeper.maxHp;
+        score += 200;
+        updateHud();
+        audio.playBananaSlip();
+        addShake(0.22, 6);
+        spawnParticles(keeper.x, keeper.y, "#ffe252", 20, 170);
+        spawnPopup(keeper.x, keeper.y - 26, "WHOA! SLIPPED! +200", "#ffe252");
+        peels.splice(i, 1);
+      }
+    }
+
+    // --- 4. Pickups ---
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const pk = pickups[i];
+      pk.bob += dt * 5;
+      if (Math.hypot(player.x - pk.x, player.y - pk.y) < player.r + 14) {
+        audio.playPowerup();
+        if (pk.kind === "heart") {
+          if (player.hearts < player.maxHearts) {
+            player.hearts++;
+            spawnPopup(pk.x, pk.y - 14, "+1 HEART!", "#ff6b7a");
+          } else {
+            score += 250;
+            spawnPopup(pk.x, pk.y - 14, "FULL! +250", "#ff6b7a");
+          }
+        } else if (pk.kind === "speed") {
+          player.speedBoost = 6.5;
+          player.peelCooldown = 0;
+          spawnPopup(pk.x, pk.y - 14, "BANANA BOOST!", "#ffe252");
+        } else {
+          score += 150;
+          spawnPopup(pk.x, pk.y - 14, "+150", "#5ce1e6");
+        }
+        updateHud();
+        spawnParticles(pk.x, pk.y, "#ffd24c", 12, 120);
+        pickups.splice(i, 1);
+      }
+    }
+
+    // --- 5. Monkeys (Roam + Rescue) ---
+    for (const m of monkeys) {
+      m.hopPhase += dt * 7;
+      if (m.rescued) continue;
+
+      // Gentle playful wander near their enclosure
+      m.wanderTimer -= dt;
+      if (m.wanderTimer <= 0) {
+        m.wanderTimer = 1.2 + Math.random() * 1.6;
+        const toBaseX = m.baseX - m.x;
+        const toBaseY = m.baseY - m.y;
+        if (Math.hypot(toBaseX, toBaseY) > TILE * 1.4) {
+          m.wanderAngle = Math.atan2(toBaseY, toBaseX);
+        } else {
+          m.wanderAngle = Math.random() * Math.PI * 2;
+        }
+      }
+      moveEntityWithSlide(m, Math.cos(m.wanderAngle) * 32 * dt, Math.sin(m.wanderAngle) * 32 * dt, false);
+
+      // Rescue on touch!
+      if (Math.hypot(player.x - m.x, player.y - m.y) < player.r + m.r + 6) {
+        m.rescued = true;
+        rescuedCount++;
+        const pts = m.golden ? 500 : 250;
+        score += pts;
+        audio.playMonkeyRescue(m.golden);
+        spawnParticles(m.x, m.y, m.golden ? "#ffe252" : "#ffae42", 18, 155);
+        spawnPopup(m.x, m.y - 20, m.golden ? "GOLDEN MONKEY! +500" : `MONKEY #${rescuedCount}! +250`, m.golden ? "#ffe252" : "#3ddc84");
+
+        if (!exitOpen && rescuedCount >= LEVEL_1.requiredMonkeys) {
+          exitOpen = true;
+          audio.playGateUnlock();
+          addShake(0.25, 5);
+          exitBadge.classList.add("active");
+          spawnPopup(player.x, player.y - 38, "NORTH EXIT GATE OPEN!", "#3ddc84");
+        }
+        updateHud();
+      }
+    }
+
+    // --- 6. Chief Barnaby the Jailkeeper (AI + Dynamic Ominous Music!) ---
+    if (keeper.hitFlash > 0) keeper.hitFlash -= dt;
+
+    const distToKeeper = Math.hypot(player.x - keeper.x, player.y - keeper.y);
+    const distTiles = distToKeeper / TILE;
+
+    // Hysteresis proximity check for ominous minor-key music!
+    if (keeper.stunTimer <= 0) {
+      if (!dangerActive && distTiles < 6.1) {
+        dangerActive = true;
+        audio.setTrack("danger");
+        dangerBadge.classList.add("active");
+      } else if (dangerActive && distTiles > 7.6) {
+        dangerActive = false;
+        audio.setTrack("explore");
+        dangerBadge.classList.remove("active");
+      }
+    } else if (dangerActive && distTiles > 6.5) {
+      dangerActive = false;
+      audio.setTrack("explore");
+      dangerBadge.classList.remove("active");
+    }
+
+    // Visual red tension vignette intensity scales with Jailkeeper proximity
+    if (dangerActive && keeper.stunTimer <= 0) {
+      const intensity = Math.max(0.25, Math.min(0.95, 1 - (distTiles - 1.5) / 5.5));
+      const pulse = 0.78 + 0.22 * Math.sin(animTime * 11);
+      dangerVignette.style.opacity = (intensity * pulse).toFixed(2);
+    } else {
+      dangerVignette.style.opacity = "0";
+    }
+
+    if (keeper.stunTimer > 0) {
+      keeper.stunTimer = Math.max(0, keeper.stunTimer - dt);
+    } else {
+      keeper.pathTimer -= dt;
+      if (keeper.pathTimer <= 0) {
+        keeper.pathTimer = 0.32;
+        const ktx = Math.floor(keeper.x / TILE);
+        const kty = Math.floor(keeper.y / TILE);
+        const ptx = Math.floor(player.x / TILE);
+        const pty = Math.floor(player.y / TILE);
+        keeper.path = findPath(ktx, kty, ptx, pty);
+      }
+
+      // Slightly ramps up speed once exit is open for an exciting finale dash!
+      const kSpeed = keeper.speed + (exitOpen ? 16 : 0) + (rescuedCount * 2.5);
+      let targetX = player.x;
+      let targetY = player.y;
+      if (keeper.path.length > 0) {
+        const nextNode = keeper.path[0];
+        targetX = (nextNode.tx + 0.5) * TILE;
+        targetY = (nextNode.ty + 0.5) * TILE;
+        if (Math.hypot(targetX - keeper.x, targetY - keeper.y) < 10 && keeper.path.length > 1) {
+          keeper.path.shift();
+          targetX = (keeper.path[0].tx + 0.5) * TILE;
+          targetY = (keeper.path[0].ty + 0.5) * TILE;
+        }
+      }
+      const dx = targetX - keeper.x;
+      const dy = targetY - keeper.y;
+      const len = Math.hypot(dx, dy) || 1;
+      moveEntityWithSlide(keeper, (dx / len) * kSpeed * dt, (dy / len) * kSpeed * dt, false);
+      if (Math.abs(dx) > 1) keeper.facing = dx >= 0 ? 1 : -1;
+      keeper.walkPhase += dt * 9;
+
+      // Did Jailkeeper catch Penelope?
+      if (distToKeeper < player.r + keeper.r - 2) {
+        damagePlayer(keeper.x, keeper.y, "NABBED BY JAILKEEPER!");
+      }
+    }
+
+    // --- 7. Guard Geese ---
+    for (const g of geese) {
+      if (g.hitFlash > 0) g.hitFlash -= dt;
+      if (!g.alive) {
+        g.respawnTimer -= dt;
+        if (g.respawnTimer <= 0) {
+          g.alive = true;
+          g.hp = 2;
+          g.x = g.spawnX;
+          g.y = g.spawnY;
+          spawnParticles(g.x, g.y, "#ffffff", 10, 90);
+        }
+        continue;
+      }
+
+      g.walkPhase += dt * 10;
+      const prevX = g.x;
+      const prevY = g.y;
+      moveEntityWithSlide(g, g.vx * dt, g.vy * dt, false);
+
+      // Bounce or turn at walls/intersections
+      if (Math.hypot(g.x - prevX, g.y - prevY) < Math.hypot(g.vx, g.vy) * dt * 0.35) {
+        const dirs = [
+          [95, 0], [-95, 0], [0, 95], [0, -95]
+        ];
+        const pick = dirs[Math.floor(Math.random() * dirs.length)];
+        g.vx = pick[0];
+        g.vy = pick[1];
+      }
+      if (Math.abs(g.vx) > 1) g.facing = g.vx >= 0 ? 1 : -1;
+
+      if (Math.hypot(player.x - g.x, player.y - g.y) < player.r + g.r - 2) {
+        damagePlayer(g.x, g.y, "GOOSE PECK!");
+      }
+    }
+
+    // --- 8. Crates Flash & Particles / Popups ---
+    for (const c of crates) {
+      if (c.hitFlash > 0) c.hitFlash -= dt;
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.y += pp.vy * dt;
+      pp.life -= dt;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    // --- 9. Smooth Camera Follow ---
+    const worldW = MAP_W * TILE;
+    const worldH = MAP_H * TILE;
+    const targetCamX = worldW <= viewW ? (worldW - viewW) / 2 : Math.max(0, Math.min(worldW - viewW, player.x - viewW / 2));
+    const targetCamY = worldH <= viewH ? (worldH - viewH) / 2 : Math.max(0, Math.min(worldH - viewH, player.y - viewH / 2));
+    cam.x += (targetCamX - cam.x) * Math.min(1, dt * 9);
+    cam.y += (targetCamY - cam.y) * Math.min(1, dt * 9);
+  }
+
+  function spawnCrateLoot(crate) {
+    if (crate.loot === "monkey") {
+      monkeys.push({
+        x: crate.x,
+        y: crate.y,
+        baseX: crate.x,
+        baseY: crate.y,
+        r: 13,
+        golden: false,
+        rescued: false,
+        hopPhase: 0,
+        wanderAngle: Math.random() * Math.PI * 2,
+        wanderTimer: 1.5
+      });
+      spawnPopup(crate.x, crate.y - 18, "HIDDEN MONKEY!", "#3ddc84");
+    } else {
+      pickups.push({
+        x: crate.x,
+        y: crate.y,
+        kind: crate.loot,
+        bob: 0
+      });
+    }
+  }
+
+  function damagePlayer(fromX, fromY, msg) {
+    if (player.invuln > 0) return;
+    player.hearts--;
+    player.invuln = 2.2;
+    audio.playHurt();
+    addShake(0.28, 8);
+    spawnParticles(player.x, player.y, "#ff4757", 18, 160);
+    spawnPopup(player.x, player.y - 24, msg, "#ff4757");
+
+    // Knock Penelope slightly away and briefly pause keeper so she isn't insta-trapped
+    const dx = player.x - fromX;
+    const dy = player.y - fromY;
+    const len = Math.hypot(dx, dy) || 1;
+    moveEntityWithSlide(player, (dx / len) * 26, (dy / len) * 26, true);
+    if (Math.hypot(keeper.x - fromX, keeper.y - fromY) < 4) {
+      keeper.stunTimer = 1.1;
+    }
+
+    updateHud();
+    if (player.hearts <= 0) {
+      triggerGameOver();
+    }
+  }
+
+  function saveHighScore(val) {
+    if (val > highScore) {
+      highScore = val;
+      try {
+        localStorage.setItem(HS_KEY, String(highScore));
+      } catch (_) {}
+    }
+  }
+
+  function triggerVictory() {
+    gameMode = "victory";
+    dangerActive = false;
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+
+    // Bonus points for hearts, speed, and extra monkeys!
+    const extraMonkeys = Math.max(0, rescuedCount - LEVEL_1.requiredMonkeys);
+    const timeBonus = Math.max(0, Math.floor((120 - elapsedLevelTime) * 10));
+    const heartBonus = player.hearts * 200;
+    const perfectBonus = rescuedCount >= totalMonkeys ? 500 : 0;
+    score += 500 + extraMonkeys * 250 + timeBonus + heartBonus + perfectBonus;
+    saveHighScore(score);
+    updateHud();
+
+    // TRIUMPHANT ESCAPE MOTIF!
+    audio.setTrack("victory", true);
+
+    // Burst celebratory confetti
+    confetti = [];
+    const cols = ["#ffd24c", "#3ddc84", "#5ce1e6", "#ff4757", "#ffffff", "#ff9f43"];
+    for (let i = 0; i < 90; i++) {
+      confetti.push({
+        x: viewW * Math.random(),
+        y: -20 - Math.random() * 160,
+        vx: (Math.random() - 0.5) * 140,
+        vy: 80 + Math.random() * 140,
+        size: 6 + Math.random() * 6,
+        color: cols[i % cols.length],
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 8
+      });
+    }
+
+    const mins = Math.floor(elapsedLevelTime / 60);
+    const secs = String(Math.floor(elapsedLevelTime % 60)).padStart(2, "0");
+    document.getElementById("vic-monkeys").textContent = `${rescuedCount} / ${totalMonkeys}`;
+    document.getElementById("vic-time").textContent = `${mins}:${secs}`;
+    document.getElementById("vic-score").textContent = String(score).padStart(4, "0");
+    document.getElementById("vic-high").textContent = String(highScore).padStart(4, "0");
+    document.getElementById("victory-msg").textContent =
+      rescuedCount >= totalMonkeys
+        ? "PERFECT RESCUE! Penelope Snuffkins freed EVERY SINGLE MONKEY from the Primate Pavilion!"
+        : `Penelope Snuffkins escaped the Primate Pavilion with ${rescuedCount} happy monkeys!`;
+
+    screenVictory.classList.remove("hidden");
+  }
+
+  function triggerGameOver() {
+    gameMode = "gameover";
+    dangerActive = false;
+    dangerBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+    saveHighScore(score);
+
+    audio.setTrack("gameover", true);
+
+    document.getElementById("go-monkeys").textContent = `${rescuedCount} / ${totalMonkeys}`;
+    document.getElementById("go-score").textContent = String(score).padStart(4, "0");
+    screenGameOver.classList.remove("hidden");
+  }
+
+  // =========================================================================
+  // 8. 8-BIT RENDERER (MAZE + SPRITES + RESCUED MONKEY CONGA + RADAR MINIMAP)
+  // =========================================================================
+  function drawTile(tx, ty, cell) {
+    const x = tx * TILE;
+    const y = ty * TILE;
+
+    if (cell === 1) {
+      // Lush 8-bit Zoo Hedge Wall
+      ctx.fillStyle = "#164a2e";
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#216e43";
+      ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 9);
+      ctx.fillStyle = "#2f9459";
+      ctx.fillRect(x + 6, y + 6, TILE - 12, 12);
+      // Little pixel leaves & occasional flowers
+      ctx.fillStyle = "#48b873";
+      ctx.fillRect(x + 9, y + 9, 6, 6);
+      ctx.fillRect(x + 27, y + 12, 6, 6);
+      if ((tx * 7 + ty * 13) % 5 === 0) {
+        ctx.fillStyle = "#ffd24c";
+        ctx.fillRect(x + 15, y + 24, 6, 6);
+        ctx.fillStyle = "#ff6b7a";
+        ctx.fillRect(x + 17, y + 26, 2, 2);
+      }
+      // Dark bottom hedge shadow
+      ctx.fillStyle = "#0e301d";
+      ctx.fillRect(x, y + TILE - 6, TILE, 6);
+    } else if (cell === 2) {
+      // North Grand Zoo Exit Gate
+      ctx.fillStyle = exitOpen ? "#1b5e36" : "#2e2438";
+      ctx.fillRect(x, y, TILE, TILE);
+      if (exitOpen) {
+        // Glowing open escape archway
+        const glow = Math.floor(animTime * 6) % 2 === 0;
+        ctx.fillStyle = glow ? "#3ddc84" : "#80ffba";
+        ctx.fillRect(x + 6, y + 3, TILE - 12, TILE - 6);
+        ctx.fillStyle = "#0f2e1d";
+        ctx.font = "bold 11px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText("EXIT", x + TILE / 2, y + 20);
+        ctx.fillText("▲▲", x + TILE / 2, y + 36);
+      } else {
+        // Locked iron zoo bars
+        ctx.fillStyle = "#6c7b96";
+        for (let bx = 6; bx < TILE - 4; bx += 10) {
+          ctx.fillRect(x + bx, y + 2, 4, TILE - 4);
+        }
+        ctx.fillStyle = "#ffd24c";
+        ctx.fillRect(x + 16, y + 18, 16, 14);
+        ctx.fillStyle = "#14141e";
+        ctx.fillRect(x + 22, y + 23, 4, 6);
+      }
+    } else {
+      // Warm sandy zoo pathway tile with subtle retro pixel stones
+      const checker = (tx + ty) % 2 === 0;
+      ctx.fillStyle = checker ? "#d9c293" : "#d1b886";
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#c2a672";
+      if ((tx * 3 + ty * 5) % 4 === 0) {
+        ctx.fillRect(x + 8, y + 10, 6, 3);
+        ctx.fillRect(x + 30, y + 32, 6, 3);
+      }
+    }
+  }
+
+  function drawCrate(c) {
+    const x = c.tx * TILE + 3;
+    const y = c.ty * TILE + 3;
+    const s = TILE - 6;
+    ctx.fillStyle = c.hitFlash > 0 ? "#ffffff" : "#5e3717";
+    ctx.fillRect(x, y, s, s);
+    if (c.hitFlash <= 0) {
+      ctx.fillStyle = "#9c622f";
+      ctx.fillRect(x + 3, y + 3, s - 6, s - 6);
+      ctx.fillStyle = "#bd7c40";
+      ctx.fillRect(x + 6, y + 6, s - 12, 8);
+      // Cross planks
+      ctx.fillStyle = "#5e3717";
+      ctx.fillRect(x + 3, y + s / 2 - 2, s - 6, 4);
+      ctx.fillRect(x + s / 2 - 2, y + 3, 4, s - 6);
+      // Hint sparkle if crate holds a secret monkey
+      if (c.loot === "monkey" && Math.floor(animTime * 4) % 2 === 0) {
+        ctx.fillStyle = "#ffe252";
+        ctx.fillRect(x + s - 10, y + 6, 4, 4);
+      }
+    }
+  }
+
+  function drawMinimap() {
+    const scale = Math.min(6, Math.max(4, Math.floor(viewW / 180)));
+    const mw = MAP_W * scale;
+    const mh = MAP_H * scale;
+    const mx = viewW - mw - 12;
+    const my = 12;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 14, 24, 0.84)";
+    ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+    ctx.strokeStyle = dangerActive ? "#ff4757" : "#4b5d94";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mx - 4, my - 4, mw + 8, mh + 8);
+
+    // Walls
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const cell = grid[y][x];
+        if (cell === 1) {
+          ctx.fillStyle = "#29543d";
+          ctx.fillRect(mx + x * scale, my + y * scale, scale, scale);
+        } else if (cell === 2) {
+          ctx.fillStyle = exitOpen ? (Math.floor(animTime * 6) % 2 ? "#3ddc84" : "#fff") : "#7a89a8";
+          ctx.fillRect(mx + x * scale, my + y * scale, scale, scale);
+        }
+      }
+    }
+
+    // Unrescued Monkeys (Gold dots)
+    ctx.fillStyle = "#ffd24c";
+    for (const m of monkeys) {
+      if (m.rescued) continue;
+      ctx.fillRect(mx + (m.x / TILE) * scale - 1.5, my + (m.y / TILE) * scale - 1.5, 3.5, 3.5);
+    }
+
+    // Jailkeeper (Flashing red dot)
+    ctx.fillStyle = keeper.stunTimer > 0 ? "#5ce1e6" : (Math.floor(animTime * 8) % 2 ? "#ff4757" : "#ff9aa2");
+    ctx.fillRect(mx + (keeper.x / TILE) * scale - 2, my + (keeper.y / TILE) * scale - 2, 4.5, 4.5);
+
+    // Penelope Snuffkins (Bright Cyan dot)
+    ctx.fillStyle = "#5ce1e6";
+    ctx.fillRect(mx + (player.x / TILE) * scale - 2, my + (player.y / TILE) * scale - 2, 4.5, 4.5);
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.fillStyle = "#0e1320";
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.save();
+    let sx = 0;
+    let sy = 0;
+    if (shakeTime > 0) {
+      sx = (Math.random() - 0.5) * 2 * shakeMag;
+      sy = (Math.random() - 0.5) * 2 * shakeMag;
+    }
+    ctx.translate(Math.round(-cam.x + sx), Math.round(-cam.y + sy));
+
+    // Visible tile bounds
+    const startTx = Math.max(0, Math.floor(cam.x / TILE) - 1);
+    const endTx = Math.min(MAP_W - 1, Math.ceil((cam.x + viewW) / TILE) + 1);
+    const startTy = Math.max(0, Math.floor(cam.y / TILE) - 1);
+    const endTy = Math.min(MAP_H - 1, Math.ceil((cam.y + viewH) / TILE) + 1);
+
+    for (let ty = startTy; ty <= endTy; ty++) {
+      for (let tx = startTx; tx <= endTx; tx++) {
+        drawTile(tx, ty, grid[ty][tx]);
+      }
+    }
+
+    // Crates
+    for (const c of crates) {
+      if (c.alive) drawCrate(c);
+    }
+
+    // Banana Peels on ground
+    for (const p of peels) {
+      ctx.drawImage(SPRITES.peel, Math.round(p.x - 16), Math.round(p.y - 16), 32, 32);
+    }
+
+    // Pickups
+    for (const pk of pickups) {
+      const bobY = Math.sin(pk.bob) * 4;
+      if (pk.kind === "heart") {
+        ctx.drawImage(SPRITES.heart, Math.round(pk.x - 14), Math.round(pk.y - 14 + bobY), 28, 28);
+      } else if (pk.kind === "speed") {
+        ctx.drawImage(SPRITES.peel, Math.round(pk.x - 14), Math.round(pk.y - 14 + bobY), 28, 28);
+        ctx.fillStyle = "#5ce1e6";
+        ctx.fillRect(pk.x - 3, pk.y - 18 + bobY, 6, 6);
+      } else {
+        ctx.fillStyle = "#ffd24c";
+        ctx.fillRect(pk.x - 7, pk.y - 7 + bobY, 14, 14);
+        ctx.fillStyle = "#fff6dc";
+        ctx.fillRect(pk.x - 3, pk.y - 3 + bobY, 6, 6);
+      }
+    }
+
+    // Unrescued Monkeys
+    for (const m of monkeys) {
+      if (m.rescued) continue;
+      const frame = Math.floor(m.hopPhase) % 2;
+      const hopY = Math.abs(Math.sin(m.hopPhase)) * -5;
+      // Ground shadow
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y + 15, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const spr = m.golden ? SPRITES.goldenMonkey[frame] : SPRITES.monkey[frame];
+      ctx.drawImage(spr, Math.round(m.x - 18), Math.round(m.y - 18 + hopY), 36, 36);
+    }
+
+    // Rescued Monkeys trailing happily behind Penelope in a conga line!
+    let followIdx = 0;
+    for (const m of monkeys) {
+      if (!m.rescued) continue;
+      followIdx++;
+      const tIdx = Math.min(trail.length - 1, followIdx * 4);
+      const pos = trail[tIdx] || { x: player.x, y: player.y };
+      const hopY = Math.abs(Math.sin(animTime * 9 + followIdx)) * -5;
+      const frame = Math.floor(animTime * 6 + followIdx) % 2;
+      const spr = m.golden ? SPRITES.goldenMonkey[frame] : SPRITES.monkey[frame];
+      ctx.drawImage(spr, Math.round(pos.x - 14), Math.round(pos.y - 14 + hopY), 28, 28);
+    }
+
+    // Guard Geese
+    for (const g of geese) {
+      if (!g.alive) continue;
+      const frame = Math.floor(g.walkPhase) % 2;
+      const spr = g.facing >= 0 ? SPRITES.gooseR[frame] : SPRITES.gooseL[frame];
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 15, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (g.hitFlash > 0) ctx.globalAlpha = 0.55;
+      ctx.drawImage(spr, Math.round(g.x - 18), Math.round(g.y - 18), 36, 36);
+      ctx.globalAlpha = 1;
+    }
+
+    // Chief Barnaby the Jailkeeper
+    {
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath();
+      ctx.ellipse(keeper.x, keeper.y + 19, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Menacing red aura ring when close & active
+      if (dangerActive && keeper.stunTimer <= 0) {
+        ctx.strokeStyle = "rgba(255, 71, 87, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(keeper.x, keeper.y, 24 + Math.sin(animTime * 12) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      let kSpr;
+      if (keeper.stunTimer > 0) {
+        kSpr = SPRITES.keeperStun;
+      } else {
+        const frame = Math.floor(keeper.walkPhase) % 2;
+        kSpr = keeper.facing >= 0 ? SPRITES.keeperR[frame] : SPRITES.keeperL[frame];
+      }
+
+      if (keeper.hitFlash > 0) ctx.globalAlpha = 0.5;
+      ctx.drawImage(kSpr, Math.round(keeper.x - 22), Math.round(keeper.y - 24), 44, 44);
+      ctx.globalAlpha = 1;
+
+      // Orbiting 8-bit dizzy stars when stunned
+      if (keeper.stunTimer > 0) {
+        for (let s = 0; s < 3; s++) {
+          const ang = animTime * 7 + (s * Math.PI * 2) / 3;
+          const sxp = keeper.x + Math.cos(ang) * 18;
+          const syp = keeper.y - 26 + Math.sin(ang) * 6;
+          ctx.fillStyle = "#ffe252";
+          ctx.fillRect(sxp - 3, syp - 3, 6, 6);
+        }
+      } else if (dangerActive) {
+        // Exclamation alert mark above Jailkeeper
+        ctx.fillStyle = "#ff4757";
+        ctx.font = "900 18px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText("!", keeper.x, keeper.y - 26);
+      }
+    }
+
+    // Penelope Snuffkins (Hero!)
+    {
+      const blink = player.invuln > 0 && Math.floor(animTime * 16) % 2 === 0;
+      if (!blink) {
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 17, 13, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aim direction pip so thumbstick aim is crystal clear
+        const aimPx = player.x + player.aimX * 24;
+        const aimPy = player.y + player.aimY * 24;
+        ctx.fillStyle = "#ffe252";
+        ctx.fillRect(Math.round(aimPx - 3), Math.round(aimPy - 3), 6, 6);
+
+        const frame = Math.floor(player.walkPhase) % 2;
+        const pSpr = player.facing >= 0 ? SPRITES.penelopeR[frame] : SPRITES.penelopeL[frame];
+        ctx.drawImage(pSpr, Math.round(player.x - 20), Math.round(player.y - 22), 40, 40);
+      }
+    }
+
+    // Bullets (Peanut Pellets!)
+    for (const b of bullets) {
+      ctx.fillStyle = "#5c3b22";
+      ctx.fillRect(Math.round(b.x - 6), Math.round(b.y - 6), 12, 12);
+      ctx.fillStyle = "#ffd24c";
+      ctx.fillRect(Math.round(b.x - 4), Math.round(b.y - 4), 8, 8);
+      ctx.fillStyle = "#fffaf0";
+      ctx.fillRect(Math.round(b.x - 2), Math.round(b.y - 2), 3, 3);
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating Score / Status Popups
+    ctx.font = "900 14px Courier New";
+    ctx.textAlign = "center";
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+      ctx.fillStyle = "#090c14";
+      ctx.fillText(pp.text, Math.round(pp.x) + 2, Math.round(pp.y) + 2);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, Math.round(pp.x), Math.round(pp.y));
+    }
+    ctx.globalAlpha = 1;
+
+    // Direction Arrow pointing to Open Exit Gate if off-screen
+    if (exitOpen) {
+      const ex = (exitTile.tx + 0.5) * TILE;
+      const ey = (exitTile.ty + 0.5) * TILE;
+      const dx = ex - player.x;
+      const dy = ey - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > TILE * 3.5) {
+        const ax = player.x + (dx / dist) * 44;
+        const ay = player.y + (dy / dist) * 44;
+        ctx.fillStyle = Math.floor(animTime * 6) % 2 === 0 ? "#3ddc84" : "#fff6dc";
+        ctx.beginPath();
+        ctx.arc(ax, ay, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0a2415";
+        ctx.font = "900 11px Courier New";
+        ctx.fillText("E", ax, ay + 4);
+      }
+    }
+
+    ctx.restore();
+
+    // Screen-Space Corner Radar Minimap (during play)
+    if (gameMode === "playing" || gameMode === "paused") {
+      drawMinimap();
+    }
+
+    // Celebration Confetti (Victory)
+    if (gameMode === "victory") {
+      for (const c of confetti) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+        ctx.restore();
+      }
+    }
+  }
+
+  // =========================================================================
+  // 9. UI CONTROLS & MAIN LOOP
+  // =========================================================================
+  function startNewGame() {
+    audio.unlock();
+    initLevel1();
+    gameMode = "playing";
+    screenTitle.classList.add("hidden");
+    screenPause.classList.add("hidden");
+    screenVictory.classList.add("hidden");
+    screenGameOver.classList.add("hidden");
+    audio.setTrack("explore", true);
+  }
+
+  function setPaused(paused) {
+    if (paused && gameMode === "playing") {
+      gameMode = "paused";
+      screenPause.classList.remove("hidden");
+    } else if (!paused && gameMode === "paused") {
+      gameMode = "playing";
+      screenPause.classList.add("hidden");
+    }
+  }
+
+  function toggleSound() {
+    audio.unlock();
+    audio.setMuted(!audio.muted);
+    btnSound.textContent = audio.muted ? "SFX: OFF" : "SFX: ON";
+    btnSound.classList.toggle("on", !audio.muted);
+  }
+
+  document.getElementById("btn-start").addEventListener("click", startNewGame);
+  document.getElementById("btn-resume").addEventListener("click", () => setPaused(false));
+  document.getElementById("btn-restart-pause").addEventListener("click", startNewGame);
+  document.getElementById("btn-play-again-win").addEventListener("click", startNewGame);
+  document.getElementById("btn-retry").addEventListener("click", startNewGame);
+
+  btnSound.addEventListener("click", toggleSound);
+  btnPause.addEventListener("click", () => {
+    if (gameMode === "playing") setPaused(true);
+    else if (gameMode === "paused") setPaused(false);
+  });
+  btnCrt.addEventListener("click", () => {
+    const on = crtOverlay.classList.toggle("enabled");
+    btnCrt.textContent = on ? "CRT: ON" : "CRT: OFF";
+    btnCrt.classList.toggle("on", on);
+  });
+
+  // Unlock title music if user taps title card before pressing Start
+  screenTitle.addEventListener("pointerdown", () => {
+    if (gameMode === "title") {
+      audio.unlock();
+      if (audio.track === "none") audio.setTrack("title", true);
+    }
+  }, { once: true });
+
+  // Initialize background maze preview behind title card
+  initLevel1();
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
