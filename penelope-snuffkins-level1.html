@@ -591,6 +591,118 @@
     margin-left: 0;
   }
 
+  /* Arcade 4-Spot High Score Leaderboard Modal (Before Final Credits) */
+  .lb-table {
+    width: 100%;
+    margin: 10px 0 14px;
+    border: 2px solid #3f5287;
+    border-radius: 6px;
+    background: #0d1224;
+    overflow: hidden;
+  }
+
+  .lb-row {
+    display: grid;
+    grid-template-columns: 58px 1fr 110px;
+    align-items: center;
+    padding: 9px 14px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    border-bottom: 1px solid #222c4d;
+  }
+
+  .lb-row:last-child {
+    border-bottom: none;
+  }
+
+  .lb-row.head {
+    background: #17203d;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #7ee3f5;
+    padding: 7px 14px;
+  }
+
+  .lb-row.highlight {
+    background: rgba(255, 210, 76, 0.16);
+    color: #ffd24c;
+    box-shadow: inset 4px 0 0 #ffd24c;
+  }
+
+  .lb-rank {
+    text-align: left;
+    color: #5ce1e6;
+  }
+
+  .lb-row.highlight .lb-rank {
+    color: #ffd24c;
+  }
+
+  .lb-name {
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: #fff6dc;
+  }
+
+  .lb-row.highlight .lb-name {
+    color: #ffd24c;
+  }
+
+  .lb-score {
+    text-align: right;
+    color: #3ddc84;
+  }
+
+  .lb-entry {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 14px;
+    padding: 12px 14px;
+    border: 2px dashed #ffd24c;
+    border-radius: 6px;
+    background: rgba(255, 210, 76, 0.08);
+  }
+
+  .lb-entry.hidden {
+    display: none;
+  }
+
+  .lb-entry-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #ffd24c;
+    text-transform: uppercase;
+  }
+
+  #lb-name-input {
+    width: 170px;
+    padding: 10px 12px;
+    border: 3px solid #5ce1e6;
+    border-radius: 6px;
+    background: #090d1a;
+    color: #ffd24c;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-align: center;
+    text-transform: uppercase;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+
+  #lb-name-input:focus {
+    border-color: #ffd24c;
+    box-shadow: 0 0 0 3px rgba(255, 210, 76, 0.28);
+  }
+
   @media (max-width: 640px) {
     #stick-base { width: 114px; height: 114px; left: 10px; bottom: 14px; }
     #stick-knob { width: 50px; height: 50px; margin-left: -25px; margin-top: -25px; }
@@ -760,6 +872,37 @@
         <div class="btn-row">
           <button id="btn-retry" class="primary-btn" type="button">TRY AGAIN</button>
           <button id="btn-go-l1" class="secondary-btn" type="button" style="display:none;">BACK TO LEVEL 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- High Score Leaderboard Screen (4 Spots, Shown Before Final Credits) -->
+    <section id="screen-leaderboard" class="overlay-screen hidden">
+      <div class="retro-card victory">
+        <div class="eyebrow" id="lb-eyebrow">PENELOPE SNUFFKINS HALL OF FAME</div>
+        <h1 class="pixel-title">HIGH SCORES</h1>
+        <p class="subtitle" id="lb-subtitle">Your Final Score: 0000</p>
+
+        <div class="lb-table" id="lb-table" role="table" aria-label="Top 4 High Scores"></div>
+
+        <div class="lb-entry hidden" id="lb-entry">
+          <div class="lb-entry-label" id="lb-entry-label">NEW HIGH SCORE! ENTER YOUR INITIALS (UP TO 4 LETTERS)</div>
+          <input
+            id="lb-name-input"
+            type="text"
+            maxlength="4"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="NAME"
+            aria-label="Enter up to 4 letters for your high score name"
+          />
+          <button id="btn-lb-save" class="primary-btn" type="button">SAVE INITIALS</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-lb-credits" class="primary-btn hidden" type="button" style="display:none;">ROLL CREDITS ▶</button>
         </div>
       </div>
     </section>
@@ -2531,11 +2674,62 @@
   const screenPause = document.getElementById("screen-pause");
   const screenVictory = document.getElementById("screen-victory");
   const screenGameOver = document.getElementById("screen-gameover");
+  const screenLeaderboard = document.getElementById("screen-leaderboard");
+  const lbTable = document.getElementById("lb-table");
+  const lbEntry = document.getElementById("lb-entry");
+  const lbNameInput = document.getElementById("lb-name-input");
+  const btnLbSave = document.getElementById("btn-lb-save");
+  const btnLbCredits = document.getElementById("btn-lb-credits");
+
+  const LB_KEY = "penelope_snuffkins_leaderboard_v1";
+  const DEFAULT_LEADERBOARD = [
+    { name: "PS",   score: 1500 },
+    { name: "CLRA", score: 1100 },
+    { name: "BRNB", score: 800 },
+    { name: "MNKY", score: 450 }
+  ];
+
+  function loadLeaderboard() {
+    try {
+      const raw = localStorage.getItem(LB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .filter(e => e && typeof e.name === "string" && typeof e.score === "number")
+            .map(e => ({
+              name: e.name.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4) || "PS",
+              score: Math.max(0, Math.floor(e.score))
+            }))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 4);
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_LEADERBOARD.map(e => ({ ...e }));
+  }
+
+  function saveLeaderboard(board) {
+    const clean = board
+      .slice()
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+    try {
+      localStorage.setItem(LB_KEY, JSON.stringify(clean));
+    } catch (_) {}
+    if (clean[0] && clean[0].score > highScore) {
+      highScore = clean[0].score;
+      try { localStorage.setItem(HS_KEY, String(highScore)); } catch (_) {}
+    }
+    return clean;
+  }
+
+  let leaderboard = loadLeaderboard();
 
   const HS_KEY = "penelope_snuffkins_l1_highscore";
-  let highScore = 0;
+  let highScore = leaderboard[0] ? leaderboard[0].score : 1500;
   try {
-    highScore = parseInt(localStorage.getItem(HS_KEY) || "0", 10) || 0;
+    highScore = Math.max(highScore, parseInt(localStorage.getItem(HS_KEY) || "0", 10) || 0);
   } catch (_) {}
   document.getElementById("title-highscore").textContent =
     "HIGH SCORE: " + String(highScore).padStart(4, "0");
@@ -3432,7 +3626,7 @@
   }
 
   function syncTouchControlsForMode() {
-    if (gameMode === "l2_cutscene" || gameMode === "l2_escape" || gameMode === "l3_cutscene" || gameMode === "l3_credits") {
+    if (gameMode === "l2_cutscene" || gameMode === "l2_escape" || gameMode === "l3_cutscene" || gameMode === "l3_leaderboard" || gameMode === "l3_credits") {
       touchLayer.classList.add("hidden");
       touchLayer.classList.remove("level2", "level3");
     } else if (currentLevel === 3) {
@@ -3610,6 +3804,7 @@
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
     screenGameOver.classList.add("hidden");
+    screenLeaderboard.classList.add("hidden");
     dangerBadge.classList.remove("active");
     exitBadge.classList.remove("active");
     dangerVignette.style.opacity = "0";
@@ -3664,6 +3859,7 @@
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
     screenGameOver.classList.add("hidden");
+    screenLeaderboard.classList.add("hidden");
 
     dangerBadge.classList.remove("active");
     dangerBadge.textContent = "! GUARD RIGHT BEHIND YOU !";
@@ -4919,6 +5115,7 @@
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
     screenGameOver.classList.add("hidden");
+    screenLeaderboard.classList.add("hidden");
 
     dangerBadge.classList.remove("active");
     dangerBadge.textContent = "! DEER CROSSING !";
@@ -4981,6 +5178,7 @@
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
     screenGameOver.classList.add("hidden");
+    screenLeaderboard.classList.add("hidden");
     dangerBadge.classList.remove("active");
     exitBadge.classList.remove("active");
     dangerVignette.style.opacity = "0";
@@ -5218,16 +5416,163 @@
       audio.playDoorOpen();
     }
 
-    // Celebratory fanfare right as Penelope finishes her story, then roll the CGA credits!
+    // Celebratory fanfare right as Penelope finishes her story, then show High Score Leaderboard before credits!
     if (!l3.fanfarePlayed && t >= 15.0) {
       l3.fanfarePlayed = true;
       audio.setTrack("l2_victory", true);
     }
 
     if (t >= 16.4) {
-      startLevel3Credits();
+      startLevel3Leaderboard();
     }
   }
+
+  // =========================================================================
+  // 4D-2. LEVEL 3 HIGH SCORE LEADERBOARD (4 SPOTS, UP TO 4 LETTERS)
+  // =========================================================================
+  const lbState = {
+    qualifies: false,
+    insertRank: -1,
+    saved: false,
+    pendingScore: 0
+  };
+
+  function getLeaderboardRankLabel(i) {
+    return i === 0 ? "1ST" : i === 1 ? "2ND" : i === 2 ? "3RD" : "4TH";
+  }
+
+  function renderLeaderboardTable(previewName = "") {
+    const rows = [];
+    if (lbState.qualifies && !lbState.saved) {
+      const merged = leaderboard.map(e => ({ ...e, isNew: false }));
+      const cleanName = previewName.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+      merged.splice(lbState.insertRank, 0, {
+        name: cleanName || "____",
+        score: lbState.pendingScore,
+        isNew: true
+      });
+      while (merged.length > 4) merged.pop();
+      rows.push(...merged);
+    } else {
+      leaderboard.slice(0, 4).forEach((e, idx) => {
+        rows.push({
+          ...e,
+          isNew: lbState.saved && idx === lbState.insertRank
+        });
+      });
+    }
+
+    let html =
+      '<div class="lb-row head" role="row"><span class="lb-rank">RANK</span><span class="lb-name">NAME</span><span class="lb-score">SCORE</span></div>';
+    rows.forEach((r, idx) => {
+      const cls = r.isNew ? "lb-row highlight" : "lb-row";
+      html +=
+        `<div class="${cls}" role="row">` +
+        `<span class="lb-rank">${getLeaderboardRankLabel(idx)}</span>` +
+        `<span class="lb-name">${r.name}</span>` +
+        `<span class="lb-score">${String(r.score).padStart(4, "0")}</span>` +
+        `</div>`;
+    });
+    lbTable.innerHTML = html;
+  }
+
+  function startLevel3Leaderboard() {
+    audio.unlock();
+    audio.setTempoMod(1.0, 0);
+    gameMode = "l3_leaderboard";
+    keys.clear();
+    input.moveX = 0;
+    input.moveY = 0;
+    input.firing = false;
+
+    dangerBadge.classList.remove("active");
+    exitBadge.classList.remove("active");
+    dangerVignette.style.opacity = "0";
+    syncTouchControlsForMode();
+    if (audio.track !== "l2_victory") {
+      audio.setTrack("l2_victory", true);
+    }
+
+    leaderboard = loadLeaderboard();
+    lbState.pendingScore = score;
+    lbState.saved = false;
+
+    // Check if the player's score qualifies for the 4-spot leaderboard!
+    let rank = -1;
+    for (let i = 0; i < 4; i++) {
+      if (!leaderboard[i] || score > leaderboard[i].score) {
+        rank = i;
+        break;
+      }
+    }
+    lbState.qualifies = rank !== -1;
+    lbState.insertRank = rank;
+
+    document.getElementById("lb-subtitle").textContent =
+      `Your Final Score: ${String(score).padStart(4, "0")}`;
+
+    if (lbState.qualifies) {
+      document.getElementById("lb-eyebrow").textContent =
+        rank === 0 ? "NEW #1 HIGH SCORE!" : `NEW TOP 4 HIGH SCORE (#${rank + 1})!`;
+      lbEntry.classList.remove("hidden");
+      lbNameInput.value = "";
+      btnLbCredits.style.display = "none";
+      btnLbCredits.classList.add("hidden");
+    } else {
+      document.getElementById("lb-eyebrow").textContent = "PENELOPE SNUFFKINS HALL OF FAME";
+      lbEntry.classList.add("hidden");
+      btnLbCredits.style.display = "inline-block";
+      btnLbCredits.classList.remove("hidden");
+    }
+
+    renderLeaderboardTable("");
+    screenLeaderboard.classList.remove("hidden");
+
+    if (lbState.qualifies) {
+      setTimeout(() => {
+        try { lbNameInput.focus(); } catch (_) {}
+      }, 60);
+    }
+  }
+
+  function commitLeaderboardInitials() {
+    if (!lbState.qualifies || lbState.saved) return;
+    const raw = (lbNameInput.value || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+    const finalName = raw.length > 0 ? raw : "YOU";
+
+    const updated = leaderboard.map(e => ({ ...e }));
+    updated.splice(lbState.insertRank, 0, { name: finalName, score: lbState.pendingScore });
+    leaderboard = saveLeaderboard(updated);
+    lbState.saved = true;
+
+    audio.unlock();
+    audio.playGateUnlock();
+    document.getElementById("lb-eyebrow").textContent = `SAVED! ${finalName} IS #${lbState.insertRank + 1} ON THE BOARD!`;
+    lbEntry.classList.add("hidden");
+    btnLbCredits.style.display = "inline-block";
+    btnLbCredits.classList.remove("hidden");
+    renderLeaderboardTable(finalName);
+    try { lbNameInput.blur(); } catch (_) {}
+  }
+
+  lbNameInput.addEventListener("input", () => {
+    const cleaned = lbNameInput.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+    if (lbNameInput.value !== cleaned) lbNameInput.value = cleaned;
+    renderLeaderboardTable(cleaned);
+  });
+
+  lbNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitLeaderboardInitials();
+    }
+  });
+
+  btnLbSave.addEventListener("click", commitLeaderboardInitials);
+  btnLbCredits.addEventListener("click", () => {
+    screenLeaderboard.classList.add("hidden");
+    startLevel3Credits();
+  });
 
   // =========================================================================
   // 4E. LEVEL 3 FINALE: CURLY CGA-STYLE SCROLLING CREDITS
@@ -5349,6 +5694,7 @@
     gameMode = "l3_credits";
     l3.creditsTime = 0;
     l3.creditsDone = false;
+    screenLeaderboard.classList.add("hidden");
     dangerBadge.classList.remove("active");
     exitBadge.classList.remove("active");
     dangerVignette.style.opacity = "0";
@@ -6270,7 +6616,22 @@
       e.preventDefault();
       audio.unlock();
       if (l3.cutsceneTime >= 15.2) {
-        startLevel3Credits();
+        startLevel3Leaderboard();
+      }
+      return;
+    }
+    if (gameMode === "l3_leaderboard") {
+      // Allow normal typing inside the 4-letter initials input; Enter saves or proceeds to credits!
+      if (document.activeElement === lbNameInput) return;
+      if (e.key === "Enter" || e.code === "Space") {
+        e.preventDefault();
+        audio.unlock();
+        if (lbState.qualifies && !lbState.saved) {
+          commitLeaderboardInitials();
+        } else {
+          screenLeaderboard.classList.add("hidden");
+          startLevel3Credits();
+        }
       }
       return;
     }
@@ -6438,7 +6799,7 @@
       startLevel2Gameplay(false);
     } else if (gameMode === "l3_cutscene" && l3.cutsceneTime >= 15.2) {
       e.preventDefault();
-      startLevel3Credits();
+      startLevel3Leaderboard();
     } else if (gameMode === "l3_credits" && l3.creditsDone && !l3.victoryShown) {
       e.preventDefault();
       showLevel3VictoryCard();
@@ -6694,6 +7055,10 @@
 
     if (gameMode === "l3_cutscene") {
       updateLevel3Cutscene(dt);
+      return;
+    }
+
+    if (gameMode === "l3_leaderboard") {
       return;
     }
 
@@ -7629,6 +7994,7 @@
     screenPause.classList.add("hidden");
     screenVictory.classList.add("hidden");
     screenGameOver.classList.add("hidden");
+    screenLeaderboard.classList.add("hidden");
     audio.setTrack("explore", true);
   }
 
@@ -7735,7 +8101,7 @@
         renderLevel2Cutscene();
       } else if (gameMode === "l3_credits" || (currentLevel === 3 && gameMode === "victory")) {
         renderLevel3Credits();
-      } else if (gameMode === "l3_cutscene") {
+      } else if (gameMode === "l3_cutscene" || gameMode === "l3_leaderboard") {
         renderLevel3Cutscene();
       } else if (currentLevel === 3) {
         renderLevel3Road();
