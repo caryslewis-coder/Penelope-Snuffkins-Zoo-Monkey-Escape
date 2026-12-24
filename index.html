@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Penelope Snuffkins">
+<meta name="theme-color" content="#0f121d">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f121d'/%3E%3Crect x='14' y='28' width='36' height='8' rx='3' fill='%23f2d16b' stroke='%230d101a' stroke-width='3'/%3E%3Cpath d='M18 30 C18 16 46 16 46 30 Z' fill='%23f2d16b' stroke='%230d101a' stroke-width='3'/%3E%3Crect x='19' y='26' width='26' height='4' fill='%23b88a28'/%3E%3Ccircle cx='32' cy='46' r='10' fill='%238c5b32' stroke='%230d101a' stroke-width='3'/%3E%3Ccircle cx='28' cy='45' r='2' fill='%230d101a'/%3E%3Ccircle cx='36' cy='45' r='2' fill='%230d101a'/%3E%3C/svg%3E">
 <title>Penelope Snuffkins: Zoo Monkey Escape</title>
 <style>
   :root {
@@ -206,7 +209,7 @@
     box-shadow: inset 0 0 70px 18px rgba(220, 28, 52, 0.72);
   }
 
-  /* Touch Controls Layer (Virtual Thumbstick + Action Buttons) */
+  /* Touch Controls Layer (Crisp Tactile 8-Bit Cross D-Pad + Action Buttons) */
   #touch-layer {
     position: absolute;
     inset: 0;
@@ -216,70 +219,117 @@
 
   #stick-zone {
     position: absolute;
-    left: calc(14px + var(--safe-left));
-    bottom: calc(16px + var(--safe-bottom));
-    width: min(44vw, 240px);
-    height: min(44vh, 240px);
+    left: calc(10px + var(--safe-left));
+    bottom: calc(10px + var(--safe-bottom));
+    width: 212px;
+    height: 212px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: auto;
     touch-action: none;
   }
 
-  #stick-base {
+  #dpad {
+    position: relative;
+    width: 176px;
+    height: 176px;
+    pointer-events: none;
+    filter: drop-shadow(0 5px 0 rgba(8, 10, 18, 0.82));
+  }
+
+  .dpad-arm {
     position: absolute;
-    left: 24px;
-    bottom: 24px;
-    width: 132px;
-    height: 132px;
-    border-radius: 50%;
-    background: rgba(16, 22, 40, 0.52);
-    border: 4px solid rgba(130, 158, 232, 0.68);
-    box-shadow:
-      0 0 0 3px rgba(9, 12, 20, 0.65),
-      inset 0 0 18px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(36, 48, 84, 0.90), rgba(20, 28, 52, 0.92));
+    border: 3px solid rgba(150, 178, 248, 0.85);
+    color: rgba(235, 246, 255, 0.92);
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    pointer-events: none;
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.18);
+    transition: background 0.04s, border-color 0.04s, color 0.04s, transform 0.04s;
+  }
+
+  #dpad-up {
+    left: 58px;
+    top: 0;
+    width: 60px;
+    height: 62px;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+  }
+
+  #dpad-down {
+    left: 58px;
+    bottom: 0;
+    width: 60px;
+    height: 62px;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+  }
+
+  #dpad-left {
+    left: 0;
+    top: 58px;
+    width: 62px;
+    height: 60px;
+    border-right: none;
+    border-radius: 12px 0 0 12px;
+  }
+
+  #dpad-right {
+    right: 0;
+    top: 58px;
+    width: 62px;
+    height: 60px;
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+  }
+
+  #dpad-center {
+    position: absolute;
+    left: 58px;
+    top: 58px;
+    width: 60px;
+    height: 60px;
+    background: rgba(24, 33, 60, 0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
   }
 
-  #stick-base::before,
-  #stick-base::after {
-    content: "";
-    position: absolute;
-    background: rgba(165, 190, 255, 0.22);
-  }
-  #stick-base::before {
-    left: 50%;
-    top: 14px;
-    bottom: 14px;
-    width: 4px;
-    transform: translateX(-50%);
-  }
-  #stick-base::after {
-    top: 50%;
-    left: 14px;
-    right: 14px;
-    height: 4px;
-    transform: translateY(-50%);
-  }
-
-  #stick-knob {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 58px;
-    height: 58px;
-    margin-left: -29px;
-    margin-top: -29px;
+  #dpad-pivot {
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #86f3f8, #3ba7c9 65%, #236182 100%);
-    border: 4px solid #e6fbff;
-    box-shadow: 0 4px 0 rgba(9, 12, 20, 0.85);
-    pointer-events: none;
-    will-change: transform;
+    background: radial-gradient(circle at 35% 35%, #2f406e, #12182b 80%);
+    border: 2px solid rgba(130, 158, 232, 0.55);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
   }
 
-  #stick-base.active {
+  #dpad.active #dpad-pivot {
     border-color: var(--cyan);
-    background: rgba(20, 32, 56, 0.66);
+    box-shadow: 0 0 10px rgba(92, 225, 230, 0.55), inset 0 2px 5px rgba(0, 0, 0, 0.7);
   }
+
+  .dpad-arm.pressed {
+    background: linear-gradient(180deg, #7bf3f8, #2cb6d4 75%, #197c96 100%);
+    border-color: #ffffff;
+    color: #091321;
+    box-shadow:
+      0 0 16px rgba(92, 225, 230, 0.85),
+      inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  }
+
+  #dpad-up.pressed { transform: translateY(-2px); }
+  #dpad-down.pressed { transform: translateY(2px); }
+  #dpad-left.pressed { transform: translateX(-2px); }
+  #dpad-right.pressed { transform: translateX(2px); }
 
   #action-zone {
     position: absolute;
@@ -704,8 +754,12 @@
   }
 
   @media (max-width: 640px) {
-    #stick-base { width: 114px; height: 114px; left: 10px; bottom: 14px; }
-    #stick-knob { width: 50px; height: 50px; margin-left: -25px; margin-top: -25px; }
+    #stick-zone { width: 176px; height: 176px; left: calc(4px + var(--safe-left)); bottom: calc(6px + var(--safe-bottom)); }
+    #dpad { width: 152px; height: 152px; }
+    #dpad-up, #dpad-down { left: 50px; width: 52px; height: 54px; }
+    #dpad-left, #dpad-right { top: 50px; width: 54px; height: 52px; }
+    #dpad-center { left: 50px; top: 50px; width: 52px; height: 52px; }
+    .dpad-arm { font-size: 20px; }
     #btn-fire { width: 88px; height: 88px; font-size: 14px; }
     #btn-peel { width: 72px; height: 72px; font-size: 11px; }
     #action-zone { gap: 12px; right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
@@ -736,11 +790,15 @@
     <div id="danger-vignette"></div>
     <div id="crt-overlay"></div>
 
-    <!-- iPad Virtual Thumbstick + Action Buttons -->
+    <!-- iPad Tactile 8-Bit Cross D-Pad + Action Buttons -->
     <div id="touch-layer">
-      <div id="stick-zone">
-        <div id="stick-base">
-          <div id="stick-knob"></div>
+      <div id="stick-zone" aria-label="Directional Pad">
+        <div id="dpad">
+          <div class="dpad-arm" id="dpad-up">▲</div>
+          <div class="dpad-arm" id="dpad-down">▼</div>
+          <div class="dpad-arm" id="dpad-left">◀</div>
+          <div class="dpad-arm" id="dpad-right">▶</div>
+          <div id="dpad-center"><div id="dpad-pivot"></div></div>
         </div>
       </div>
       <div id="action-zone">
@@ -785,7 +843,7 @@
         </div>
 
         <div class="how-to">
-          • <b>LEFT THUMBSTICK</b> (or WASD / Arrows): Move &amp; aim through the maze.<br>
+          • <b>ON-SCREEN D-PAD</b> (or WASD / Arrows): Tap or slide between arrows for instant crisp maze turns.<br>
           • <b>FIRE BUTTON</b> (or Space): Shoot Peanut Popper to stun the Jailkeeper (3 hits), shoo Guard Geese, and smash wooden crates!<br>
           • <b>PEEL BUTTON</b> (or Shift): Dash &amp; drop a slippery Banana Peel to spin out the Jailkeeper!<br>
           • <b>LISTEN CLOSELY:</b> The 8-bit soundtrack turns ominous in a minor key when the Jailkeeper is nearby!
@@ -2558,6 +2616,230 @@
     ".......KKKKKKK......"
   ];
 
+  // Level 3 Set-Piece Background: Majestic 8-Point Buck walking slowly from rear-left! (26x24, facing right)
+  const BUCK_WALK_F1 = [
+    "...........W..W...W..W....",
+    ".........W.L..W...L..W.W..",
+    ".........L.L.WL..WL..L.L..",
+    "..........LLWLL..LLWLL....",
+    "...........LLL.W..LLL.....",
+    "............KLLK.KLLK.....",
+    "...........KBBK...KBBK....",
+    "............KKbbbbbKK.....",
+    ".............KbbbbbbKK....",
+    ".............KbbbbKbbbK...",
+    "............KbbbbbbbbbbK..",
+    "...........KbbbbbLLbbbbK..",
+    "...KK.....KbbbbbLLKKKKKK..",
+    "..KWK.KKKKKBBBBbLLK.......",
+    "..KWWKBBBBbbbbbbLLK.......",
+    "...KKBBBBbbbbbbbbK........",
+    "....KBBBbbbbbbbbbK........",
+    "....KbbbbbbbbbbbbK........",
+    ".....KbbLLLLLLbbK.........",
+    ".....KbbKKKKKKbbK.........",
+    "....KbbK......KbbK........",
+    "...KbbK........KbbK.......",
+    "...KBBK........KBBK.......",
+    "...KKKK........KKKK......."
+  ];
+
+  const BUCK_WALK_F2 = [
+    "..........................",
+    "...........W..W...W..W....",
+    ".........W.L..W...L..W.W..",
+    ".........L.L.WL..WL..L.L..",
+    "..........LLWLL..LLWLL....",
+    "...........LLL.W..LLL.....",
+    "............KLLK.KLLK.....",
+    "...........KBBK...KBBK....",
+    "............KKbbbbbKK.....",
+    ".............KbbbbbbKK....",
+    ".............KbbbbKbbbK...",
+    "............KbbbbbbbbbbK..",
+    "...........KbbbbbLLbbbbK..",
+    "...KK.....KbbbbbLLKKKKKK..",
+    "..KWK.KKKKKBBBBbLLK.......",
+    "..KWWKBBBBbbbbbbLLK.......",
+    "...KKBBBBbbbbbbbbK........",
+    "....KBBBbbbbbbbbbK........",
+    "....KbbbbbbbbbbbbK........",
+    ".....KbbLLLLLLbbK.........",
+    "......KbbKKKKbbK..........",
+    "......KbbK..KbbK..........",
+    "......KBBK..KBBK..........",
+    "......KKKK..KKKK.........."
+  ];
+
+  const BUCK_STAND = [
+    "...........W..W...W..W....",
+    ".........W.L..W...L..W.W..",
+    ".........L.L.WL..WL..L.L..",
+    "..........LLWLL..LLWLL....",
+    "...........LLL.W..LLL.....",
+    "............KLLK.KLLK.....",
+    "...........KBBK...KBBK....",
+    "............KKbbbbbKK.....",
+    ".............KbbbbbbKK....",
+    ".............KbbbbKbbbK...",
+    "............KbbbbbbbbbbK..",
+    "...........KbbbbbLLbbbbK..",
+    "...KK.....KbbbbbLLKKKKKK..",
+    "..KWK.KKKKKBBBBbLLK.......",
+    "..KWWKBBBBbbbbbbLLK.......",
+    "...KKBBBBbbbbbbbbK........",
+    "....KBBBbbbbbbbbbK........",
+    "....KbbbbbbbbbbbbK........",
+    ".....KbbLLLLLLbbK.........",
+    ".....KbbKKKKKKbbK.........",
+    ".....KbbK....KbbK.........",
+    ".....KbbK....KbbK.........",
+    ".....KBBK....KBBK.........",
+    ".....KKKK....KKKK........."
+  ];
+
+  // Level 3 Set-Piece Background: Gentle Woodland Doe accompanying the 8-point Buck! (22x18, facing right)
+  const DOE_WALK_F1 = [
+    ".............K..K.....",
+    "............KbKKbK....",
+    "............KLKKLK....",
+    ".............KbbKK....",
+    "............KbbKbbK...",
+    "...........KbbbbbbbK..",
+    "..KK......KbbbbLLbbK..",
+    ".KWK.KKKKKbbbbLLKKKK..",
+    ".KWWKbbbbbbbbbbLK.....",
+    "..KKbbbbbbbbbbbK......",
+    "...KbbbbbbbbbbbK......",
+    "....KbbLLLLLLbbK......",
+    "....KbbKKKKKKbbK......",
+    "...KbbK......KbbK.....",
+    "..KbbK........KbbK....",
+    "..KBBK........KBBK....",
+    "..KKKK........KKKK....",
+    "......................"
+  ];
+
+  const DOE_WALK_F2 = [
+    "......................",
+    ".............K..K.....",
+    "............KbKKbK....",
+    "............KLKKLK....",
+    ".............KbbKK....",
+    "............KbbKbbK...",
+    "...........KbbbbbbbK..",
+    "..KK......KbbbbLLbbK..",
+    ".KWK.KKKKKbbbbLLKKKK..",
+    ".KWWKbbbbbbbbbbLK.....",
+    "..KKbbbbbbbbbbbK......",
+    "...KbbbbbbbbbbbK......",
+    "....KbbLLLLLLbbK......",
+    ".....KbbKKKKbbK.......",
+    ".....KbbK..KbbK.......",
+    ".....KBBK..KBBK.......",
+    ".....KKKK..KKKK.......",
+    "......................"
+  ];
+
+  const DOE_STAND = [
+    ".............K..K.....",
+    "............KbKKbK....",
+    "............KLKKLK....",
+    ".............KbbKK....",
+    "............KbbKbbK...",
+    "...........KbbbbbbbK..",
+    "..KK......KbbbbLLbbK..",
+    ".KWK.KKKKKbbbbLLKKKK..",
+    ".KWWKbbbbbbbbbbLK.....",
+    "..KKbbbbbbbbbbbK......",
+    "...KbbbbbbbbbbbK......",
+    "....KbbLLLLLLbbK......",
+    "....KbbKKKKKKbbK......",
+    "....KbbK....KbbK......",
+    "....KbbK....KbbK......",
+    "....KBBK....KBBK......",
+    "....KKKK....KKKK......",
+    "......................"
+  ];
+
+  // Level 3 Set-Piece: Playful Squirrels scampering down the tree & pausing to look out! (14x16)
+  const SQUIRREL_DOWN_F1 = [
+    "....KKKK......",
+    "...KBBBBK.....",
+    "..KBBbbBBK....",
+    "..KBBbbBBK....",
+    "...KBBbBBK....",
+    "....KBBBK.....",
+    "...KKBBBK.....",
+    "..KBBbbbKK....",
+    ".KBBbbbbBBK...",
+    ".KBLbbbbbBK...",
+    "..KKbbbbbKK...",
+    "...KbbKbbK....",
+    "...KbbbbbK....",
+    "....KKbKK.....",
+    ".....KKK......",
+    ".............."
+  ];
+
+  const SQUIRREL_DOWN_F2 = [
+    ".....KKKK.....",
+    "....KBBBBK....",
+    "...KBBbbBBK...",
+    "...KBBbbBBK...",
+    "....KBBbBBK...",
+    "....KBBBK.....",
+    "...KKBBBK.....",
+    "..KBBbbbKK....",
+    "..KBLbbbbBK...",
+    ".KBBbbbbbBBK..",
+    "..KKbbbbbKK...",
+    "...KbbKbbK....",
+    "...KbbbbbK....",
+    "....KKbKK.....",
+    ".....KKK......",
+    ".............."
+  ];
+
+  // Perched on the pale-bark tree trunk, facing LEFT looking curiously out over the front yard!
+  const SQUIRREL_LOOK_F1 = [
+    ".......KKKK...",
+    "......KBBBBK..",
+    ".....KBBbbBBK.",
+    "..KK.KBBbbBBK.",
+    ".KbbK.KBBbBBK.",
+    "KbbKbbKKBBBK..",
+    "KbbbbbbKBBK...",
+    ".KKbLLbbBBK...",
+    "..KLLLbbbBK...",
+    "..KLLLbbbK....",
+    "...KLLbbbK....",
+    "...KbbbbbK....",
+    "..KBBKKBBK....",
+    "..KKKK.KKK....",
+    "..............",
+    ".............."
+  ];
+
+  const SQUIRREL_LOOK_F2 = [
+    "........KKKK..",
+    ".......KBBBBK.",
+    "......KBBbbBBK",
+    "..KK..KBBbbBBK",
+    ".KbbK.KBBbBBK.",
+    "KbbKbbKKBBBK..",
+    "KbbbbbbKBBK...",
+    ".KKbLLbbBBK...",
+    "..KLLLbbbBK...",
+    "..KLLLbbbK....",
+    "...KLLbbbK....",
+    "...KbbbbbK....",
+    "..KBBKKBBK....",
+    "..KKKK.KKK....",
+    "..............",
+    ".............."
+  ];
+
   const SPRITES = {
     penelopeR: [bakeSprite(PENELOPE_F1, false), bakeSprite(PENELOPE_F2, false)],
     penelopeL: [bakeSprite(PENELOPE_F1, true), bakeSprite(PENELOPE_F2, true)],
@@ -2593,7 +2875,13 @@
     claraR: [bakeSprite(CLARA_F1, true), bakeSprite(CLARA_F2, true)],
     windowGirl: [bakeSprite(WINDOW_GIRL_F1, false), bakeSprite(WINDOW_GIRL_F2, false)],
     foxWalkR: [bakeSprite(FOX_WALK_F1, false), bakeSprite(FOX_WALK_F2, false)],
-    foxSitUp: [bakeSprite(FOX_SIT_UP_F1, false), bakeSprite(FOX_SIT_UP_F2, false)]
+    foxSitUp: [bakeSprite(FOX_SIT_UP_F1, false), bakeSprite(FOX_SIT_UP_F2, false)],
+    buckWalkR: [bakeSprite(BUCK_WALK_F1, false), bakeSprite(BUCK_WALK_F2, false)],
+    buckStandR: bakeSprite(BUCK_STAND, false),
+    doeWalkR: [bakeSprite(DOE_WALK_F1, false), bakeSprite(DOE_WALK_F2, false)],
+    doeStandR: bakeSprite(DOE_STAND, false),
+    squirrelDown: [bakeSprite(SQUIRREL_DOWN_F1, false), bakeSprite(SQUIRREL_DOWN_F2, false)],
+    squirrelLookL: [bakeSprite(SQUIRREL_LOOK_F1, false), bakeSprite(SQUIRREL_LOOK_F2, false)]
   };
 
   // Paint Title Card Preview Icons
@@ -3627,6 +3915,7 @@
 
   function syncTouchControlsForMode() {
     if (gameMode === "l2_cutscene" || gameMode === "l2_escape" || gameMode === "l3_cutscene" || gameMode === "l3_leaderboard" || gameMode === "l3_credits") {
+      resetDpad();
       touchLayer.classList.add("hidden");
       touchLayer.classList.remove("level2", "level3");
     } else if (currentLevel === 3) {
@@ -6114,7 +6403,7 @@
   }
 
   // Faithful 8-bit pixel-art rendition of Clara's House (8605) from reference/house.jpg!
-  function drawClarasHouse(wW, wH, yardTop, streetY, doorOpenAmt, girlPeekAmt) {
+  function drawClarasHouse(wW, wH, yardTop, streetY, doorOpenAmt, girlPeekAmt, drawBgWildlife = null) {
     // 1. Golden-hour autumn sky behind the woodland trees
     const sky = ctx.createLinearGradient(0, 0, 0, yardTop);
     sky.addColorStop(0, "#d87d3f");
@@ -6376,6 +6665,11 @@
     ctx.arc(hx + 178, hy - 3, 9, Math.PI, 0);
     ctx.fill();
 
+    // 3H. Background Wildlife Layer (behind the foreground tree trunks & well behind the star fox!)
+    if (drawBgWildlife) {
+      drawBgWildlife(hx, hy);
+    }
+
     // 4. MAJESTIC PALE-BARK HARDWOOD TREE TRUNKS (framing left & right like house.jpg!)
     // Left foreground tree trunk
     ctx.fillStyle = "#8a8275";
@@ -6427,7 +6721,7 @@
     ctx.fillStyle = "#ff4757"; // little mailbox flag
     ctx.fillRect(mbX + 7, streetY - 30, 3, 4);
 
-    return { doorCX, hy };
+    return { doorCX, hy, hx, t1x, t2x };
   }
 
   function renderLevel3Cutscene() {
@@ -6443,7 +6737,66 @@
     ctx.scale(scale, scale);
     ctx.imageSmoothingEnabled = false;
 
-    const { doorCX, hy } = drawClarasHouse(wW, wH, yardTop, streetY, doorOpenAmt, girlPeekAmt);
+    // Background 8-point Buck & Doe strolling slowly in from the rear-left (subtle background presence so the fox stays the star!)
+    const drawBgDeer = (hx, hy) => {
+      const buckTargetX = Math.max(54, hx - 24);
+      const doeTargetX = Math.max(30, buckTargetX - 28);
+
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+
+      // 8-Point Buck: walks slowly in from behind the rear-left tree starting around t = 4.2s
+      if (t >= 4.2) {
+        const bp = Math.min(1, (t - 4.2) / 5.6);
+        const buckX = Math.round(-10 + (buckTargetX + 10) * bp);
+        const buckY = Math.round(hy + 2);
+        ctx.fillStyle = "rgba(0,0,0,0.20)";
+        ctx.beginPath();
+        ctx.ellipse(buckX, buckY + 1, 13, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const bSpr = bp < 1 ? SPRITES.buckWalkR[Math.floor(t * 2.8) % 2] : SPRITES.buckStandR;
+        ctx.drawImage(bSpr, buckX - 18, buckY - 32, 36, 33);
+      }
+
+      // Woodland Doe: follows gently behind the buck from the rear-left starting around t = 4.9s
+      if (t >= 4.9) {
+        const dp = Math.min(1, (t - 4.9) / 5.4);
+        const doeX = Math.round(-14 + (doeTargetX + 14) * dp);
+        const doeY = Math.round(hy + 6);
+        ctx.fillStyle = "rgba(0,0,0,0.20)";
+        ctx.beginPath();
+        ctx.ellipse(doeX, doeY + 1, 10, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const dSpr = dp < 1 ? SPRITES.doeWalkR[Math.floor(t * 3.0) % 2] : SPRITES.doeStandR;
+        ctx.drawImage(dSpr, doeX - 14, doeY - 22, 28, 23);
+      }
+
+      ctx.restore();
+    };
+
+    const { doorCX, hy, t1x } = drawClarasHouse(wW, wH, yardTop, streetY, doorOpenAmt, girlPeekAmt, drawBgDeer);
+
+    // Couple of playful Squirrels running down the pale-bark hardwood tree trunk & pausing to look out!
+    const squirrels = [
+      { startT: 4.6, runDur: 1.45, stopY: Math.round(yardTop - 16), runX: t1x + 4, lookX: t1x - 5, phaseOff: 0 },
+      { startT: 5.65, runDur: 1.75, stopY: Math.round(yardTop + 20), runX: t1x + 8, lookX: t1x - 4, phaseOff: 1 }
+    ];
+    for (const sq of squirrels) {
+      if (t < sq.startT) continue;
+      const elapsed = t - sq.startT;
+      if (elapsed < sq.runDur) {
+        // Playful fast scurry down the vertical tree bark
+        const p = elapsed / sq.runDur;
+        const ease = 1 - Math.pow(1 - p, 1.4);
+        const sy = Math.round(-20 + (sq.stopY + 20) * ease);
+        const sf = Math.floor(t * 13 + sq.phaseOff) % 2;
+        ctx.drawImage(SPRITES.squirrelDown[sf], sq.runX, sy, 18, 21);
+      } else {
+        // Paused on the left edge of the tree trunk, leaning & looking out curiously over the front yard!
+        const lf = Math.floor(t * 2.8 + sq.phaseOff) % 2;
+        ctx.drawImage(SPRITES.squirrelLookL[lf], sq.lookX, sq.stopY, 19, 22);
+      }
+    }
 
     // Front yard conversation coordinates
     const yardMeetY = Math.round(hy + (streetY - hy) * 0.58);
@@ -6579,7 +6932,7 @@
   }
 
   // =========================================================================
-  // 5. INPUT SYSTEM (MULTI-TOUCH VIRTUAL THUMBSTICK + BUTTONS + KEYBOARD)
+  // 5. INPUT SYSTEM (TACTILE 8-BIT CROSS D-PAD + BUTTONS + KEYBOARD)
   // =========================================================================
   const input = {
     moveX: 0,
@@ -6687,68 +7040,108 @@
     }
   });
 
-  // Virtual Thumbstick (PointerEvents — rock-solid simultaneous multi-touch on iPad Safari!)
+  // Tactile 8-Bit Cross D-Pad (Instant Direction Switching + Simultaneous Multi-Touch on iPad!)
   const stickZone = document.getElementById("stick-zone");
-  const stickBase = document.getElementById("stick-base");
-  const stickKnob = document.getElementById("stick-knob");
+  const dpadEl = document.getElementById("dpad");
+  const dpadUp = document.getElementById("dpad-up");
+  const dpadDown = document.getElementById("dpad-down");
+  const dpadLeft = document.getElementById("dpad-left");
+  const dpadRight = document.getElementById("dpad-right");
   let stickPointerId = null;
-  let stickOriginX = 0;
-  let stickOriginY = 0;
-  const STICK_MAX_R = 46;
+  let dpadCenterX = 0;
+  let dpadCenterY = 0;
+  const DPAD_DEADZONE = 10;
 
-  function updateStickVisual(dx, dy) {
-    stickKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+  function setDpadVisual(mx, my) {
+    dpadUp.classList.toggle("pressed", my < -0.25);
+    dpadDown.classList.toggle("pressed", my > 0.25);
+    dpadLeft.classList.toggle("pressed", mx < -0.25);
+    dpadRight.classList.toggle("pressed", mx > 0.25);
   }
+
+  function handleDpadPoint(cx, cy) {
+    const dx = cx - dpadCenterX;
+    const dy = cy - dpadCenterY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < DPAD_DEADZONE) {
+      input.moveX = 0;
+      input.moveY = 0;
+      setDpadVisual(0, 0);
+      return;
+    }
+
+    let mx = 0;
+    let my = 0;
+
+    if (currentLevel === 1) {
+      // Level 1 is a 4-way corridor maze: snap cleanly to crisp full-speed cardinal directions!
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        mx = dx > 0 ? 1 : -1;
+        my = 0;
+      } else {
+        mx = 0;
+        my = dy > 0 ? 1 : -1;
+      }
+    } else {
+      // Levels 2 & 3: crisp 8-way full-speed snap (cardinal within +/-24 deg of axes, smooth 45-deg diagonals)
+      const angle = Math.atan2(dy, dx);
+      const octant = Math.round(angle / (Math.PI / 4));
+      const snapAngle = octant * (Math.PI / 4);
+      mx = Math.cos(snapAngle);
+      my = Math.sin(snapAngle);
+      if (Math.abs(mx) < 0.01) mx = 0;
+      if (Math.abs(my) < 0.01) my = 0;
+    }
+
+    input.moveX = mx;
+    input.moveY = my;
+    setDpadVisual(mx, my);
+  }
+
+  function resetDpad() {
+    stickPointerId = null;
+    if (dpadEl) {
+      dpadEl.classList.remove("active");
+      setDpadVisual(0, 0);
+    }
+    input.moveX = 0;
+    input.moveY = 0;
+  }
+
+  stickZone.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+  stickZone.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
 
   stickZone.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     audio.unlock();
-    if (stickPointerId !== null) return;
     stickPointerId = e.pointerId;
-    stickZone.setPointerCapture(e.pointerId);
+    try { stickZone.setPointerCapture(e.pointerId); } catch (_) {}
 
-    const baseRect = stickBase.getBoundingClientRect();
-    stickOriginX = baseRect.left + baseRect.width / 2;
-    stickOriginY = baseRect.top + baseRect.height / 2;
-    stickBase.classList.add("active");
-    handleStickMove(e.clientX, e.clientY);
+    const rect = dpadEl.getBoundingClientRect();
+    dpadCenterX = rect.left + rect.width / 2;
+    dpadCenterY = rect.top + rect.height / 2;
+    dpadEl.classList.add("active");
+    handleDpadPoint(e.clientX, e.clientY);
   });
-
-  function handleStickMove(cx, cy) {
-    let dx = cx - stickOriginX;
-    let dy = cy - stickOriginY;
-    const dist = Math.hypot(dx, dy);
-    if (dist > STICK_MAX_R) {
-      dx = (dx / dist) * STICK_MAX_R;
-      dy = (dy / dist) * STICK_MAX_R;
-    }
-    updateStickVisual(dx, dy);
-    const mag = Math.min(1, dist / STICK_MAX_R);
-    if (mag < 0.14) {
-      input.moveX = 0;
-      input.moveY = 0;
-    } else {
-      input.moveX = (dx / STICK_MAX_R);
-      input.moveY = (dy / STICK_MAX_R);
-    }
-  }
 
   stickZone.addEventListener("pointermove", (e) => {
     if (e.pointerId !== stickPointerId) return;
     e.preventDefault();
-    handleStickMove(e.clientX, e.clientY);
+    handleDpadPoint(e.clientX, e.clientY);
   });
 
   function releaseStick(e) {
     if (e.pointerId !== stickPointerId) return;
-    stickPointerId = null;
-    stickBase.classList.remove("active");
-    updateStickVisual(0, 0);
-    input.moveX = 0;
-    input.moveY = 0;
+    resetDpad();
   }
   stickZone.addEventListener("pointerup", releaseStick);
   stickZone.addEventListener("pointercancel", releaseStick);
+  stickZone.addEventListener("lostpointercapture", releaseStick);
+  window.addEventListener("blur", resetDpad);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetDpad();
+  });
 
   // Action Button: FIRE in Level 1 / JUMP in Level 2 / ZIP & BELL in Level 3
   let firePointerId = null;
@@ -6836,11 +7229,25 @@
     if (!collidesWorld(nx, ent.y, r, allowOpenExit)) {
       ent.x = nx;
     } else if (Math.abs(dx) > 0.01) {
-      // Gentle corner-slide assist vertically so maze turns feel buttery smooth
-      const centerY = (Math.floor(ent.y / TILE) + 0.5) * TILE;
-      const diffY = centerY - ent.y;
-      if (Math.abs(diffY) > 1 && Math.abs(diffY) < TILE * 0.45) {
-        const slide = Math.sign(diffY) * Math.min(Math.abs(diffY), Math.abs(dx) * 0.85);
+      // Smart Pac-Man-style corridor corner glide vertically toward nearest open row!
+      const curTy = Math.floor(ent.y / TILE);
+      const targetTx = Math.floor((ent.x + Math.sign(dx) * (r + 4)) / TILE);
+      let bestCenterY = null;
+      let bestDist = TILE * 0.68;
+      for (const offset of [0, -1, 1]) {
+        const candTy = curTy + offset;
+        if (!isTileBlocked(targetTx, candTy, allowOpenExit, false)) {
+          const cy = (candTy + 0.5) * TILE;
+          const d = Math.abs(cy - ent.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCenterY = cy;
+          }
+        }
+      }
+      if (bestCenterY !== null && Math.abs(bestCenterY - ent.y) > 0.5) {
+        const diffY = bestCenterY - ent.y;
+        const slide = Math.sign(diffY) * Math.min(Math.abs(diffY), Math.abs(dx));
         if (!collidesWorld(ent.x, ent.y + slide, r, allowOpenExit)) ent.y += slide;
       }
     }
@@ -6850,11 +7257,25 @@
     if (!collidesWorld(ent.x, ny, r, allowOpenExit)) {
       ent.y = ny;
     } else if (Math.abs(dy) > 0.01) {
-      // Gentle corner-slide assist horizontally
-      const centerX = (Math.floor(ent.x / TILE) + 0.5) * TILE;
-      const diffX = centerX - ent.x;
-      if (Math.abs(diffX) > 1 && Math.abs(diffX) < TILE * 0.45) {
-        const slide = Math.sign(diffX) * Math.min(Math.abs(diffX), Math.abs(dy) * 0.85);
+      // Smart Pac-Man-style corridor corner glide horizontally toward nearest open column!
+      const curTx = Math.floor(ent.x / TILE);
+      const targetTy = Math.floor((ent.y + Math.sign(dy) * (r + 4)) / TILE);
+      let bestCenterX = null;
+      let bestDist = TILE * 0.68;
+      for (const offset of [0, -1, 1]) {
+        const candTx = curTx + offset;
+        if (!isTileBlocked(candTx, targetTy, allowOpenExit, false)) {
+          const cx = (candTx + 0.5) * TILE;
+          const d = Math.abs(cx - ent.x);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCenterX = cx;
+          }
+        }
+      }
+      if (bestCenterX !== null && Math.abs(bestCenterX - ent.x) > 0.5) {
+        const diffX = bestCenterX - ent.x;
+        const slide = Math.sign(diffX) * Math.min(Math.abs(diffX), Math.abs(dy));
         if (!collidesWorld(ent.x + slide, ent.y, r, allowOpenExit)) ent.x += slide;
       }
     }
@@ -7893,11 +8314,27 @@
         ctx.ellipse(player.x, player.y + 17, 13, 5, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Aim direction pip so thumbstick aim is crystal clear
+        // Crisp directional aim chevron so facing/shooting direction is unmistakable!
         const aimPx = player.x + player.aimX * 24;
         const aimPy = player.y + player.aimY * 24;
+        ctx.save();
+        ctx.translate(Math.round(aimPx), Math.round(aimPy));
+        ctx.rotate(Math.atan2(player.aimY, player.aimX));
+        ctx.fillStyle = "#14141e";
+        ctx.beginPath();
+        ctx.moveTo(7, 0);
+        ctx.lineTo(-4, -6);
+        ctx.lineTo(-4, 6);
+        ctx.closePath();
+        ctx.fill();
         ctx.fillStyle = "#ffe252";
-        ctx.fillRect(Math.round(aimPx - 3), Math.round(aimPy - 3), 6, 6);
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(-3, -4);
+        ctx.lineTo(-3, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
 
         const frame = Math.floor(player.walkPhase) % 2;
         const pSpr = player.facing >= 0 ? SPRITES.penelopeR[frame] : SPRITES.penelopeL[frame];
@@ -7981,8 +8418,7 @@
   function startNewGame() {
     audio.unlock();
     keys.clear();
-    input.moveX = 0;
-    input.moveY = 0;
+    resetDpad();
     input.firing = false;
     currentLevel = 1;
     dangerBadge.textContent = "! JAILKEEPER NEAR !";
@@ -8001,6 +8437,8 @@
   function setPaused(paused) {
     if (paused && (gameMode === "playing" || gameMode === "l2_playing" || gameMode === "l3_playing")) {
       gameMode = "paused";
+      resetDpad();
+      input.firing = false;
       audio.setTempoMod(1.0, 0);
       document.getElementById("pause-eyebrow").textContent =
         currentLevel === 3 ? "LEVEL 3: GET TO CLARA'S HOME" :
@@ -8078,12 +8516,15 @@
   screenSplash.addEventListener("touchstart", handleSplashTap, { passive: false });
 
   // Unlock title music if user taps title card before pressing Start
-  screenTitle.addEventListener("pointerdown", () => {
+  const unlockTitleAudio = () => {
     if (gameMode === "title") {
       audio.unlock();
       if (audio.track === "none") audio.setTrack("title", true);
     }
-  }, { once: true });
+  };
+  screenTitle.addEventListener("pointerdown", unlockTitleAudio, { once: true });
+  screenTitle.addEventListener("touchstart", unlockTitleAudio, { once: true, passive: true });
+  screenTitle.addEventListener("click", unlockTitleAudio, { once: true });
 
   // Initialize background maze preview behind title card
   initLevel1();
