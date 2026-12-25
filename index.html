@@ -992,7 +992,7 @@
       this.noiseBuffer = null;
       this.muted = false;
 
-      this.track = "none"; // "title" | "explore" | "danger" | "victory" | "gameover" | "none"
+      this.track = "none"; // "splash_monkey" | "splash_penelope" | "title" | "explore" | "danger" | "victory" | "gameover" | "none"
       this.step = 0;
       this.nextNoteTime = 0;
       this.timerId = null;
@@ -1006,6 +1006,68 @@
       // ---- MUSICAL PATTERNS (MIDI notes, 0 = rest) ----
       // Upbeat playful C-major exploration theme (32 sixteenth/eighth steps @ 140 BPM -> eighth notes)
       this.tracks = {
+        // INTRO SPLASH PART 1: Mischievous, bouncy 8-bit monkey scamper theme!
+        // 16 steps @ 142 BPM = 3.38s, finishing right as Penelope enters at 7.40s!
+        splash_monkey: {
+          bpm: 142,
+          len: 32,
+          staccato: true,
+          lead: [
+            69, 0, 72, 76, 75, 76, 81, 0,
+            79, 76, 74, 0, 76, 74, 72, 71,
+            69, 72, 76, 0, 77, 76, 74, 72,
+            71, 74, 76, 80, 81, 0, 76, 0
+          ],
+          harm: [
+            64, 0, 69, 72, 0, 72, 76, 0,
+            74, 72, 69, 0, 71, 69, 68, 67,
+            64, 69, 72, 0, 69, 72, 69, 64,
+            68, 71, 71, 74, 72, 0, 69, 0
+          ],
+          bass: [
+            45, 0, 52, 0, 48, 0, 52, 0,
+            50, 0, 57, 0, 52, 0, 55, 0,
+            45, 0, 52, 0, 53, 0, 50, 0,
+            52, 0, 47, 52, 45, 52, 45, 0
+          ],
+          drums: [
+            1, 3, 0, 3, 2, 3, 1, 3,
+            1, 3, 2, 0, 1, 3, 2, 2,
+            1, 3, 2, 3, 1, 3, 2, 3,
+            1, 3, 2, 3, 1, 2, 1, 0
+          ]
+        },
+
+        // INTRO SPLASH PART 2: Plucky, heroic C-major Penelope Snuffkins adventure theme!
+        splash_penelope: {
+          bpm: 156,
+          len: 32,
+          lead: [
+            67, 72, 76, 79, 0, 81, 79, 76,
+            77, 74, 71, 0, 72, 76, 79, 84,
+            0, 84, 83, 81, 79, 0, 76, 79,
+            81, 0, 79, 76, 74, 76, 79, 0
+          ],
+          harm: [
+            60, 64, 67, 72, 0, 72, 72, 67,
+            69, 65, 67, 0, 64, 67, 72, 76,
+            0, 76, 74, 72, 72, 0, 67, 72,
+            72, 0, 72, 67, 65, 67, 71, 0
+          ],
+          bass: [
+            48, 0, 55, 0, 48, 52, 55, 60,
+            53, 0, 55, 0, 48, 52, 55, 48,
+            57, 0, 53, 0, 52, 0, 48, 52,
+            53, 0, 52, 0, 50, 0, 55, 0
+          ],
+          drums: [
+            2, 1, 3, 2, 1, 3, 2, 3,
+            1, 3, 2, 3, 1, 2, 1, 2,
+            1, 3, 2, 3, 1, 3, 2, 3,
+            1, 3, 2, 3, 1, 3, 2, 2
+          ]
+        },
+
         title: {
           bpm: 132,
           len: 32,
@@ -1296,9 +1358,16 @@
     }
 
     unlock() {
+      // Allow WebAudio playback even when iPad hardware silent mode is active (iPadOS 17+ Safari)
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_) {}
+
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
+        if (!AudioCtx) return Promise.resolve();
         this.ctx = new AudioCtx();
 
         // Warm NES CRT speaker master chain
@@ -1332,6 +1401,16 @@
           }
           data[i] = (reg & 1) ? 0.8 : -0.8;
         }
+
+        // Kick off scheduler immediately as soon as browser/iPad unlocks the context
+        this.ctx.onstatechange = () => {
+          if (this.ctx && this.ctx.state === "running") {
+            if (this.nextNoteTime < this.ctx.currentTime - 0.05) {
+              this.nextNoteTime = this.ctx.currentTime + 0.02;
+            }
+            this._scheduler();
+          }
+        };
       }
 
       if (!this.timerId) {
@@ -1339,8 +1418,24 @@
         this.timerId = setInterval(() => this._scheduler(), 25);
       }
 
-      if (this.ctx.state === "suspended") {
-        return this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== "running") {
+        // Synchronously prime a 1-sample silent buffer for reliable iOS/iPadOS Safari unlock
+        try {
+          const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+          const src = this.ctx.createBufferSource();
+          src.buffer = silent;
+          src.connect(this.ctx.destination);
+          src.start(0);
+        } catch (_) {}
+
+        return this.ctx.resume().then(() => {
+          if (this.ctx && this.ctx.state === "running") {
+            if (this.nextNoteTime < this.ctx.currentTime - 0.05) {
+              this.nextNoteTime = this.ctx.currentTime + 0.02;
+            }
+            this._scheduler();
+          }
+        }).catch(() => {});
       }
       return Promise.resolve();
     }
@@ -1363,7 +1458,7 @@
       this.track = name;
       this.tempoMult = 1.0;
       this.pitchShift = 0;
-      if (resetStep || name === "victory" || name === "l2_victory" || name === "l2_run" || name === "l3_cruise" || name === "l3_home" || name === "gameover" || name === "title") {
+      if (resetStep || name === "splash_monkey" || name === "splash_penelope" || name === "victory" || name === "l2_victory" || name === "l2_run" || name === "l3_cruise" || name === "l3_home" || name === "gameover" || name === "title") {
         this.step = 0;
         if (this.ctx) this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.02);
       } else if (name === "danger" && prev === "explore") {
@@ -1382,6 +1477,10 @@
 
       const effBpm = pat.bpm * (this.tempoMult || 1.0);
       const stepDur = 60 / effBpm / 2; // eighth-note steps
+      // Prevent burst catch-up if AudioContext was suspended/interrupted or idle
+      if (this.nextNoteTime < this.ctx.currentTime - 0.05) {
+        this.nextNoteTime = this.ctx.currentTime + 0.02;
+      }
       while (this.nextNoteTime < this.ctx.currentTime + 0.11) {
         this._scheduleStep(pat, this.step, this.nextNoteTime, stepDur);
         this.nextNoteTime += stepDur;
@@ -1404,11 +1503,13 @@
       const drum = pat.drums[idx];
 
       if (leadNote) {
-        this._tone("square", this.freq(leadNote + shift), t, dur * 0.88, 0.14, this.musicGain);
+        const leadMul = pat.staccato ? 0.54 : 0.88;
+        this._tone("square", this.freq(leadNote + shift), t, dur * leadMul, 0.14, this.musicGain);
       }
       if (harmNote) {
         const harmVol = this.track === "danger" ? 0.11 : 0.085;
-        this._tone("square", this.freq(harmNote + shift), t, dur * 0.72, harmVol, this.musicGain);
+        const harmMul = pat.staccato ? 0.48 : 0.72;
+        this._tone("square", this.freq(harmNote + shift), t, dur * harmMul, harmVol, this.musicGain);
       }
       if (bassNote) {
         const bassVol = this.track === "danger" ? 0.28 : 0.22;
@@ -1746,81 +1847,6 @@
       // Cozy doorbell chime + soft latch
       this._tone("triangle", 784, t, 0.18, 0.24, this.sfxGain);
       this._tone("triangle", 659, t + 0.16, 0.26, 0.24, this.sfxGain);
-    }
-
-    // Plucky 8-bit adventure leitmotif for Penelope Snuffkins' splash entrance!
-    playPenelopeLeitmotif() {
-      if (!this.ctx || this.ctx.state !== "running" || this.muted) return false;
-      const t = this.ctx.currentTime + 0.02;
-
-      // Square-wave heroine lead melody: [midi, startSec, durSec]
-      const lead = [
-        [67, 0.00, 0.09], // G4 pickup
-        [72, 0.11, 0.10], // C5
-        [76, 0.22, 0.10], // E5
-        [79, 0.34, 0.22], // G5 heroic leap!
-        [81, 0.60, 0.11], // A5 playful skip
-        [79, 0.73, 0.11], // G5
-        [76, 0.86, 0.14], // E5
-        [77, 1.03, 0.11], // F5
-        [74, 1.16, 0.11], // D5
-        [71, 1.29, 0.14], // B4
-        [72, 1.46, 0.10], // C5 chase run!
-        [76, 1.58, 0.10], // E5
-        [79, 1.70, 0.12], // G5
-        [84, 1.85, 0.42]  // C6 triumphant finish!
-      ];
-
-      // Harmony sparkle accents
-      const harm = [
-        [64, 0.11, 0.10],
-        [67, 0.22, 0.10],
-        [72, 0.34, 0.22],
-        [72, 0.60, 0.11],
-        [72, 0.86, 0.14],
-        [69, 1.03, 0.11],
-        [67, 1.29, 0.14],
-        [67, 1.46, 0.10],
-        [72, 1.58, 0.10],
-        [76, 1.70, 0.12],
-        [76, 1.85, 0.42]
-      ];
-
-      // Jaunty triangle oom-pah bassline
-      const bass = [
-        [48, 0.11, 0.18], // C3
-        [55, 0.34, 0.20], // G3
-        [53, 0.60, 0.18], // F3
-        [52, 0.86, 0.14], // E3
-        [50, 1.03, 0.18], // D3
-        [55, 1.29, 0.14], // G3
-        [48, 1.46, 0.10], // C3
-        [52, 1.58, 0.10], // E3
-        [55, 1.70, 0.12], // G3
-        [48, 1.85, 0.38]  // C3
-      ];
-
-      for (const [n, st, dur] of lead) {
-        this._tone("square", this.freq(n), t + st, dur, 0.24, this.sfxGain);
-      }
-      for (const [n, st, dur] of harm) {
-        this._tone("square", this.freq(n), t + st, dur * 0.85, 0.11, this.sfxGain);
-      }
-      for (const [n, st, dur] of bass) {
-        this._tone("triangle", this.freq(n), t + st, dur, 0.30, this.sfxGain);
-      }
-
-      // Crisp 8-bit rhythm punctuation
-      this._kick(t + 0.11);
-      this._snare(t + 0.34);
-      this._kick(t + 0.60);
-      this._snare(t + 0.86);
-      this._kick(t + 1.03);
-      this._snare(t + 1.29);
-      this._kick(t + 1.46);
-      this._snare(t + 1.70);
-      this._kick(t + 1.85);
-      return true;
     }
   }
 
@@ -3332,9 +3358,8 @@
     ready: false,
     advancing: false,
     titleSparkled: false,
-    leitmotifPlayed: false,
-    leitmotifPending: false,
-    soundUnlockedAt: -1,
+    monkeyThemeStarted: false,
+    penelopeThemeStarted: false,
     monkeyDustTimer: 0,
     penelopeDustTimer: 0,
     particles: [],
@@ -3382,51 +3407,6 @@
     }
   }
 
-  function triggerPenelopeLeitmotifIfNeeded() {
-    if (splashState.leitmotifPlayed) return;
-    const p = audio.unlock();
-    if (audio.playPenelopeLeitmotif()) {
-      splashState.leitmotifPlayed = true;
-      splashState.leitmotifPending = false;
-    } else {
-      splashState.leitmotifPending = true;
-      if (p && typeof p.then === "function") {
-        p.then(() => {
-          if (gameMode === "splash" && !splashState.leitmotifPlayed && splashState.time >= SPLASH_TIMING.PENELOPE_START) {
-            if (audio.playPenelopeLeitmotif()) {
-              splashState.leitmotifPlayed = true;
-              splashState.leitmotifPending = false;
-            }
-          }
-        });
-      }
-    }
-  }
-
-  function unlockSplashAudioFromGesture() {
-    const wasLocked = !audio.ctx || audio.ctx.state !== "running";
-    const p = audio.unlock();
-    const onRunning = () => {
-      if (wasLocked && splashState.soundUnlockedAt < 0) {
-        splashState.soundUnlockedAt = splashState.time;
-        // Soft friendly 8-bit chirp confirming audio is live (unless leitmotif is firing right now)
-        if (splashState.time < SPLASH_TIMING.PENELOPE_START) {
-          audio.playPowerup();
-        }
-      }
-      if (splashState.time >= SPLASH_TIMING.PENELOPE_START && !splashState.leitmotifPlayed) {
-        triggerPenelopeLeitmotifIfNeeded();
-      }
-    };
-    if (audio.ctx && audio.ctx.state === "running") {
-      onRunning();
-    } else if (p && typeof p.then === "function") {
-      p.then(() => {
-        if (audio.ctx && audio.ctx.state === "running") onRunning();
-      });
-    }
-  }
-
   function updateSplash(dt) {
     splashState.time += dt;
     const t = splashState.time;
@@ -3438,6 +3418,18 @@
       splashState.titleSparkled = true;
       const titleRestY = Math.round(Math.max(26, cgaH * 0.16));
       spawnSplashSparkles(cgaW / 2, titleRestY + 22, 180);
+    }
+
+    // 1B. Intro music cues: playful monkey theme when the monkey enters, switching to Penelope's theme when she enters!
+    if (t >= T.MONKEY_START && t < T.PENELOPE_START && !splashState.monkeyThemeStarted) {
+      splashState.monkeyThemeStarted = true;
+      audio.unlock();
+      audio.setTrack("splash_monkey", true);
+    }
+    if (t >= T.PENELOPE_START && !splashState.penelopeThemeStarted) {
+      splashState.penelopeThemeStarted = true;
+      audio.unlock();
+      audio.setTrack("splash_penelope", true);
     }
 
     // 2. Bottom chase coordinates in CGA space
@@ -3457,12 +3449,6 @@
     }
 
     if (t >= T.PENELOPE_START && t <= T.PENELOPE_START + T.PENELOPE_DUR) {
-      // Play Penelope's 8-bit leitmotif the moment she enters the screen (and immediately if audio becomes unlocked!)
-      if (!splashState.leitmotifPlayed) {
-        if (!splashState.leitmotifPending || (audio.ctx && audio.ctx.state === "running")) {
-          triggerPenelopeLeitmotifIfNeeded();
-        }
-      }
       splashState.penelopeDustTimer -= dt;
       if (splashState.penelopeDustTimer <= 0) {
         splashState.penelopeDustTimer = 0.16;
@@ -3682,23 +3668,6 @@
       );
     }
 
-    // 7B. Crisp CGA sound-unlock cue when browser autoplay policy holds WebAudio suspended
-    const audioRunning = !!(audio.ctx && audio.ctx.state === "running");
-    if (!audioRunning && !splashState.ready) {
-      const blinkSnd = Math.floor(t * 2.2) % 2 === 0;
-      const pillW = 148;
-      const pillX = Math.round((w - pillW) / 2);
-      const pillY = 14;
-      g.fillStyle = CGA.BLK;
-      g.fillRect(pillX, pillY, pillW, 11);
-      g.fillStyle = blinkSnd ? CGA.CYN : CGA.MAG;
-      g.fillRect(pillX, pillY, pillW, 1);
-      g.fillRect(pillX, pillY + 10, pillW, 1);
-      drawCgaTextCentered(g, "TAP FOR 8-BIT SOUND", w / 2, pillY + 2, blinkSnd ? CGA.WHT : CGA.CYN, 1, 1);
-    } else if (splashState.soundUnlockedAt >= 0 && t - splashState.soundUnlockedAt < 1.3 && !splashState.ready) {
-      drawCgaTextCentered(g, "8-BIT SOUND ON!", w / 2, 16, CGA.CYN, 1, 1);
-    }
-
     // 8. Draw the chunky CGA frilly border LAST so title & runners emerge cleanly from behind it!
     drawCgaFrillyBorder(g, w, h);
   }
@@ -3716,7 +3685,7 @@
     }, 240);
   }
 
-  // Attempt early audio unlock so Penelope's leitmotif plays automatically where browser allows
+  // Start audio engine automatically by default so the monkey & Penelope intro themes play immediately
   audio.unlock();
   let animTime = 0;
   let elapsedLevelTime = 0;
@@ -6948,10 +6917,9 @@
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
       e.preventDefault();
+      audio.unlock();
       if (splashState.ready) {
         advanceFromSplash();
-      } else {
-        unlockSplashAudioFromGesture();
       }
       return;
     }
@@ -8501,19 +8469,33 @@
     btnCrt.classList.toggle("on", on);
   });
 
-  // Splash screen tap/click handler (works seamlessly on iPad Safari & desktop)
+  // Silently wake WebAudio on any interaction or tab return (especially for iPad Safari autoplay/interrupt handling)
+  const ensureAudioUnlocked = () => {
+    if (!audio.ctx || audio.ctx.state !== "running") {
+      audio.unlock();
+    }
+  };
+  ["touchstart", "touchend", "pointerdown", "pointerup", "click", "keydown"].forEach((evt) => {
+    window.addEventListener(evt, ensureAudioUnlocked, { capture: true, passive: true });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && audio.ctx && audio.ctx.state !== "running") {
+      audio.unlock();
+    }
+  });
+
+  // Splash screen tap/click handler (advances cleanly on iPad Safari & desktop once ready)
   function handleSplashTap(e) {
     if (gameMode !== "splash") return;
-    e.preventDefault();
-    e.stopPropagation();
+    audio.unlock();
     if (splashState.ready) {
+      e.preventDefault();
+      e.stopPropagation();
       advanceFromSplash();
-    } else {
-      unlockSplashAudioFromGesture();
     }
   }
-  screenSplash.addEventListener("pointerdown", handleSplashTap);
-  screenSplash.addEventListener("touchstart", handleSplashTap, { passive: false });
+  screenSplash.addEventListener("click", handleSplashTap);
+  screenSplash.addEventListener("touchend", handleSplashTap, { passive: false });
 
   // Unlock title music if user taps title card before pressing Start
   const unlockTitleAudio = () => {
